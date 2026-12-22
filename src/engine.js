@@ -230,13 +230,14 @@ var Engine = (function () {
 
   // ---- 랜드마크: 실제 시장·산단·명소·교통 거점이 있는 동 (tools/build_landmarks.py)
   //   효과는 지도마다 '보통 동' 수입·인원(중앙값)에 비례 → 서울이든 전국이든 같은 무게
+  //   종류마다 숫자 말고 '이것만 되는 것'(ab) 하나 + 같은 종류 3곳을 모으면 세트 효과(set)
   var LM_K = {
-    mkt: { n: '시장', tax: 0.8, draft: 0 },
-    ind: { n: '산업', tax: 0.2, draft: 1.0 },
-    tour: { n: '명소', tax: 0.4, draft: 0 },
-    hub: { n: '교통', tax: 0.3, draft: 0 }
+    mkt: { n: '시장', tax: 0.8, draft: 0, ab: '장터 인심', abx: '매달 민심 가장 낮은 우리 동 민심 +15', set: '월수입 +10%' },
+    ind: { n: '산업', tax: 0.2, draft: 1.0, ab: '일자리', abx: '인원 모집 +10%', set: '매달 인원 +10%' },
+    tour: { n: '명소', tax: 0.4, draft: 0, ab: '입소문', abx: '맞닿은 독립 동이 매달 15% 확률로 스스로 합류', set: '설득·공작비 −20%' },
+    hub: { n: '교통', tax: 0.3, draft: 0, ab: '직행', abx: '다른 교통 거점 동으로 바로 출동', set: '결재 +1' }
   };
-  var LM_DEF = 1.15, LM_DISC = 0.08, LM_DISC_MAX = 0.24, LM_HUB = -0.1;
+  var LM_DEF = 1.15, LM_HUB = -0.1, LM_SET = 3, LM_HEAL = 15, LM_REC = 0.1, LM_WORD = 0.15;
   function median(a) { a = a.slice().sort(function (x, y) { return x - y; }); return a.length ? a[a.length >> 1] : 0; }
   function setLandmarks(data) {
     var mt = median(data.d.map(function (d) { return d.tax; })), md = median(data.d.map(function (d) { return d.draft; }));
@@ -250,16 +251,68 @@ var Engine = (function () {
       if (o.k === 'hub') { d._hub = true; if (HUBS.indexOf(o.i) < 0) HUBS.push(o.i); }
     });
   }
+  function lmBig(o) { return o.s === 2 ? 1.5 : 1; }
+  function lmAbx(o) {
+    var m = lmBig(o);
+    if (o.k === 'mkt') return '매달 민심 가장 낮은 우리 동 민심 +' + Math.round(LM_HEAL * m);
+    if (o.k === 'ind') return '인원 모집 +' + Math.round(LM_REC * m * 100) + '%';
+    if (o.k === 'tour') return '맞닿은 독립 동이 매달 ' + Math.round(LM_WORD * m * 100) + '% 확률로 스스로 합류';
+    return LM_K[o.k].abx;
+  }
+  // 숫자(수입·인원) + 고유 능력 한 줄
   function lmFx(o) {
     var a = [];
     if (o.tax) a.push('월수입 +' + o.tax + '억');
     if (o.draft) a.push('인원 +' + o.draft + '명/월');
-    if (o.k === 'tour') a.push('설득·공작비 −' + Math.round(LM_DISC * 100) + '%');
-    if (o.k === 'hub') a.push('다른 교통 거점으로 바로 출동');
+    a.push(LM_K[o.k].ab + ': ' + lmAbx(o));
     return a.join(' · ');
   }
   function lmOf(s, fid, k) { return LM.filter(function (o) { return s.owner[o.i] === fid && (!k || o.k === k); }); }
-  function lmDisc(s) { return Math.min(LM_DISC_MAX, lmOf(s, 0, 'tour').length * LM_DISC); }
+  function lmSet(s, fid, k) { return lmOf(s, fid, k).length >= LM_SET; }
+  function lmDisc(s) { return lmSet(s, 0, 'tour') ? 0.2 : 0; }
+  function lmRec(s) { return Math.min(0.4, lmOf(s, 0, 'ind').reduce(function (a, o) { return a + LM_REC * lmBig(o); }, 0)); }
+  // 시장: 매달 그 주인의 민심 가장 낮은 동을 시장 수만큼 골라 회복 (본거지 포함, 이미 100인 곳 제외)
+  function lmHeal(s) {
+    var by = {};
+    LM.forEach(function (o) { var w = s.owner[o.i]; if (o.k === 'mkt' && w >= 0) (by[w] = by[w] || []).push(o); });
+    Object.keys(by).forEach(function (w) {
+      var list = dongsOf(s, +w).filter(function (i) { return s.min[i] < 100; }).sort(function (a, b) { return s.min[a] - s.min[b]; });
+      by[w].forEach(function (o, k) {
+        var i = list[k]; if (i === undefined) return;
+        var add = Math.round(LM_HEAL * lmBig(o)); s.min[i] = Math.min(100, s.min[i] + add);
+        if (+w === 0 && s.min[i] - add < 50) pushLog(s, o.n + ' 장터 인심 · ' + D.d[i].n + ' 민심 +' + add, 'good', i);
+      });
+    });
+  }
+  // 명소: 랜드마크 동과 맞닿은 독립 동이 스스로 합류(인구 큰 곳부터). 한 달 최대 2곳
+  function lmWord(s) {
+    var got = 0;
+    lmOf(s, 0, 'tour').forEach(function (o) {
+      if (got >= 2 || rnd(s) >= LM_WORD * lmBig(o)) return;
+      var best = -1;
+      D.d[o.i].a.forEach(function (i) { if (s.owner[i] === -1 && (best < 0 || D.d[i].base > D.d[best].base)) best = i; });
+      if (best < 0) return;
+      s.owner[best] = 0; s.min[best] = 60; joinSoft(s, best); s.stat.took++; got++;
+      rpPush(s, { k: 'per', f: 0, o: -1, t: best, ch: [[best, 0]] });
+      pushLog(s, o.n + ' 입소문 · ' + D.d[best].n + ' 스스로 합류', 'good', best);
+    });
+  }
+  // 숙적·큰 세력이 우리 땅 옆 랜드마크를 쥐고 있으면 알림 (같은 곳은 6달에 한 번, 한 달 한 줄)
+  function lmWarn(s) {
+    if (!s.lmWarnAt) s.lmWarnAt = {};
+    var best = null;
+    LM.forEach(function (o) {
+      var w = s.owner[o.i]; if (!(w > 0) || isPup(s, w)) return;
+      if (!D.d[o.i].a.some(function (j) { return s.owner[j] === 0; })) return;
+      if ((s.lmWarnAt[o.id] || -99) > s.month - 6) return;
+      var v = o.tax + o.draft + (w === s.rival ? 1000 : 0);
+      if (!best || v > best.v) best = { o: o, w: w, v: v };
+    });
+    if (!best) return;
+    s.lmWarnAt[best.o.id] = s.month;
+    var o = best.o, f = s.f[best.w];
+    pushLog(s, (best.w === s.rival ? '숙적 ' : '') + J(f.name, '이', '가') + ' 바로 옆 ' + J(o.n, '을', '를') + ' 쥐고 있습니다 · ' + LM_K[o.k].n + ' ' + (o.tax ? '월 ' + o.tax + '억' : '인원 ' + o.draft + '명') + ' · 뺏으면 ' + LM_K[o.k].ab, 'riv', o.i);
+  }
   // 랜드마크 주인이 바뀌면 소식 한 줄 (우리가 얻거나 잃을 때)
   function lmWatch(s) {
     if (!LM.length || !s.owner) return;
@@ -267,7 +320,7 @@ var Engine = (function () {
     LM.forEach(function (o, k) {
       var w = s.owner[o.i], p = s.lmO[k];
       if (w === p) return;
-      if (w === 0) pushLog(s, J(o.n, '을', '를') + ' 손에 넣었습니다 · ' + LM_K[o.k].n + ': ' + lmFx(o), 'good', o.i);
+      if (w === 0) { pushLog(s, J(o.n, '을', '를') + ' 손에 넣었습니다 · ' + LM_K[o.k].n + ': ' + lmFx(o), 'good', o.i); (s.lmNew = s.lmNew || []).push(o.id); }
       else if (p === 0) pushLog(s, J(o.n, '을', '를') + ' 잃었습니다' + (w > 0 ? ' · ' + s.f[w].name + ' 차지' : ''), 'bad', o.i);
       s.lmO[k] = w;
     });
@@ -556,6 +609,7 @@ var Engine = (function () {
     });
     var ne = nEff(list), up = upkeep(ne);
     draft *= drafted(ne);
+    if (LM.length) { if (lmSet(s, fid, 'mkt')) tax *= 1.1; if (lmSet(s, fid, 'ind')) draft *= 1.1; }
     if (fid === 0) {
       if (hasCard(s, 'coupon')) tax *= 1.1;
       if (hasCard(s, 'youth')) draft *= 1.15;
@@ -855,7 +909,7 @@ var Engine = (function () {
     money = Math.min(Math.floor(money), Math.floor(s.f[0].money));
     if (money <= 0) return { err: '예산이 없습니다.' };
     s.f[0].money -= money;
-    var n = Math.round(money * C.RECRUIT * (hasCard(s, 'hire') ? 1.25 : 1) * (downOn(s) ? 2 : 1));
+    var n = Math.round(money * C.RECRUIT * (hasCard(s, 'hire') ? 1.25 : 1) * (downOn(s) ? 2 : 1) * (1 + lmRec(s)));
     s.f[0].troops += n;
     return { ok: true, n: n };
   }
@@ -2048,7 +2102,7 @@ var Engine = (function () {
   }
   function maxAP(s) {
     var n = dongsOf(s, 0).length;
-    return [2, 3, 5, 5][Math.max(s.rank, rankNow(s))] + Math.min(10, Math.floor(n / 15)) + (hasCard(s, 'paper') ? 1 : 0);
+    return [2, 3, 5, 5][Math.max(s.rank, rankNow(s))] + Math.min(10, Math.floor(n / 15)) + (hasCard(s, 'paper') ? 1 : 0) + (LM.length && lmSet(s, 0, 'hub') ? 1 : 0);
   }
   function afterChange(s) {
     if (s.owner && s.f && s.f[0]) { checkCombos(s); zonesClean(s); lmWatch(s); }
@@ -2265,6 +2319,7 @@ var Engine = (function () {
       if (s.owner[i] === 0) heal += (hasCard(s, 'festival') ? 3 : 0) - (hasCard(s, 'youth') ? 1 : 0);
       s.min[i] = Math.min(gi && gi.k === 'plant' && !gi.pact ? 70 : 100, s.min[i] + heal);
     }
+    if (LM.length) lmHeal(s);
     RP = { start: s.owner.slice(), ev: [] };
     // 반란: 민심이 바닥인 동은 독립할 수 있음
     dongsOf(s, 0).forEach(function (i) {
@@ -2326,6 +2381,7 @@ var Engine = (function () {
     });
     s.f.forEach(function (f) { if (f.ai && f.alive) { f.hate = Math.max(0, (f.hate || 0) - 1.5); f.warm = Math.max(0, (f.warm || 0) - 0.5); } });
     counterCamp(s);
+    if (!s.over && LM.length) { lmWord(s); lmWarn(s); }
     if (RP) RP.done = true;
     if (!s.over) { tickEvents(s); tickRival(s); tickOffer(s); }
     afterChange(s);
@@ -2358,7 +2414,7 @@ var Engine = (function () {
     PUP_RATES: PUP_RATES, pupMax: pupMax, puppets: puppets, puppetCheck: puppetCheck, makePuppet: makePuppet, pupSet: pupSet, pupAid: pupAid, absorbCheck: absorbCheck, absorbPuppet: absorbPuppet,
     PLEDGES: PLEDGES, devSide: devSide, moodOf: moodOf, voteOf: voteOf, voteGu: voteGu, campInfo: campInfo, campaign: campaign, choosePledges: choosePledges,
     zoneOf: zoneOf, zoneById: zoneById, zoneMax: zoneMax, zoneCheck: zoneCheck, zoneMake: zoneMake, zoneDissolve: zoneDissolve, zoneAttack: zoneAttack, zoneAttackPreview: zoneAttackPreview, zoneDevelop: zoneDevelop, zoneDevelopPreview: zoneDevelopPreview, zoneTargets: zoneTargets, nameOk: nameOk,
-    C: C, setData: setData, setCity: setCity, city: function () { return CITY; }, replay: function () { return RP; }, CARDS: CARDS, hasCard: hasCard, chooseCard: chooseCard, offerCards: offerCards, voteShare: voteShare, inCoal: inCoal, SUR: SUR, GIV: GIV, headOf: headOf, stem: stem, create: create, preview: preview, needFor: needFor, attack: attack, develop: develop, devCost: devCost,
+    C: C, setData: setData, setCity: setCity, city: function () { return CITY; }, replay: function () { return RP; }, CARDS: CARDS, hasCard: hasCard, chooseCard: chooseCard, offerCards: offerCards, voteShare: voteShare, inCoal: inCoal, SUR: SUR, GIV: GIV, headOf: headOf, stem: stem, create: create, afterChange: afterChange, preview: preview, needFor: needFor, attack: attack, develop: develop, devCost: devCost,
     OPS: OPS, opInfo: opInfo, doOp: doOp, opOdds: opOdds, foeOpDef: foeOpDef, downOn: downOn, splitPart: splitPart, surrender: surrender,
     recruit: recruit, persuade: persuade, persuadeCost: persuadeCost, pact: pact, pactCost: pactCost, pactCheck: pactCheck, breakPact: breakPact,
     merge: merge, mergeCost: mergeCost, mergeCheck: mergeCheck, endTurn: endTurn, economy: economy, defense: defense, route: route,
@@ -2368,7 +2424,7 @@ var Engine = (function () {
     devEffect: devEffect, spPreview: spPreview, COMBO: COMBO, roleOf: function (i) { return roleOf(D.d[i]); }, comboOn: comboOn, comboPreview: comboPreview, settleF: settleF, settleLeft: settleLeft, planInfo: planInfo, facReport: facReport, govTaxOf: govTaxOf, govNext: govNext, winChance: winChance, offerInfo: offerInfo, acceptOffer: acceptOffer, declineOffer: declineOffer, eventView: eventView, GOV: GOV, govInfo: govInfo, govApply: govApply, govPact: govPact, govSite: govSite, govDone: govDone, govEligible: govEligible, FAC: FAC, FAC_SP: FAC_SP, facName: facName, raidTargets: raidTargets, collapseText: collapseText, ABIL: ABIL, PROJECTS: PROJECTS, abilityOf: abilityOf, avgMood: avgMood,
     scoutInfo: scoutInfo, scout: scout, voteInfo: voteInfo, vote: vote, expressInfo: expressInfo, express: express, rallyInfo: rallyInfo, rally: rally,
     unityInfo: unityInfo, unity: unity, exprProjInfo: exprProjInfo, exprProj: exprProj, chooseEvent: chooseEvent, nemesis: nemesis, migrate: migrate, EVENTS: EVENTS,
-    guDongs: function () { return GUDONGS; }, landmarks: function () { return LM; }, hubs: function () { return HUBS; }, lmFx: lmFx, lmOf: lmOf, lmDisc: lmDisc, LM_K: LM_K, subwayOf: function (i, s) { return s && s.express === s.month ? SUBWAY6[i] : s && s.exprProj ? SUBWAY7[i] : SUBWAY[i]; }
+    guDongs: function () { return GUDONGS; }, landmarks: function () { return LM; }, hubs: function () { return HUBS; }, lmFx: lmFx, lmAbx: lmAbx, lmOf: lmOf, lmSet: lmSet, lmDisc: lmDisc, lmRec: lmRec, LM_K: LM_K, LM_SET: LM_SET, subwayOf: function (i, s) { return s && s.express === s.month ? SUBWAY6[i] : s && s.exprProj ? SUBWAY7[i] : SUBWAY[i]; }
   };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

@@ -1058,6 +1058,32 @@
       if (!full && S.fullSeen[i]) S.fullSeen[i] = 0;
     });
   }
+  // 랜드마크를 얻으면 큰 카드: 아이콘·효과·고유 능력·세트 진행. 다른 카드가 떠 있으면 닫힌 뒤에
+  function icBig(k) { var i = ICK.indexOf(k); return i < 0 || !ICON_SRC ? '' : '<i class="ic icbig" style="background-size:' + ICK.length * 48 + 'px 48px;background-position:-' + i * 48 + 'px 0" aria-hidden="true"></i>'; }
+  function lmSetLine(k) { var n = E.lmOf(S, 0, k).length, K = E.LM_K[k]; return K.n + ' ' + Math.min(n, E.LM_SET) + '/' + E.LM_SET + (n >= E.LM_SET ? ' 세트 완성 · ' : ' · 세트: ') + K.set; }
+  var lmWait = null, LMCARD = (function () { try { return localStorage.getItem('dongjang-lmcard') !== 'off'; } catch (e) { return true; } })();   // 회귀 테스트는 끔(소유권을 직접 바꾸므로)
+  function checkLm() {
+    if (S && S.lmNew && !LMCARD) { S.lmNew = []; return; }
+    if (!S || !S.lmNew || !S.lmNew.length || RPS || !$('over').hidden) return;
+    var L = E.landmarks(), id = S.lmNew.shift(), o = L[id]; if (!o || S.owner[o.i] !== 0) return checkLm();
+    if (lmWait !== id) {   // 지도 위 도장을 먼저 보여 주고 카드는 잠시 뒤
+      lmWait = id; S.lmNew.unshift(id); stampWorld(D[o.i].x, D[o.i].y, true, o.n);
+      setTimeout(function () { if (S && S.lmNew && S.lmNew[0] === id) checkLm(); }, 700);
+      return;
+    }
+    lmWait = null;
+    var K = E.LM_K[o.k], rest = S.lmNew.length;
+    showCard('<div class="seal">' + K.n + '</div>' + icBig(lmIc(o)) + '<h2>' + esc(o.n) + ' 확보</h2><p class="why">' + esc(GU[D[o.i].g].n + ' ' + D[o.i].n) + '</p>' +
+      '<div class="rows num" style="text-align:left;margin-top:10px">' +
+      (o.tax ? '<div class="row"><span>월수입</span><span><b>+' + money(o.tax) + '</b></span></div>' : '') +
+      (o.draft ? '<div class="row"><span>매달 인원</span><span><b>+' + o.draft + '명</b></span></div>' : '') +
+      '<div class="row"><span>' + esc(K.ab) + '</span><span>' + esc(E.lmAbx(o)) + '</span></div>' +
+      '<div class="row"><span>수비</span><span>+15%</span></div>' +
+      '<div class="row"><span>세트</span><span>' + esc(lmSetLine(o.k)) + '</span></div></div>' +
+      '<button class="btn red" type="button" id="cardOk">' + (rest ? '다음 랜드마크 (' + rest + ')' : '계속') + '</button>');
+    setTimeout(function () { sfx('stamp'); }, 120);
+    bind('cardOk', function () { hideCard(); checkLm(); });
+  }
   function checkCombo() {
     if (!S.comboNew || !S.comboNew.length) return;
     S.comboNew.forEach(function (k, n) {
@@ -1077,17 +1103,28 @@
       if (canTake) cand.push({ k: 'take', n: S.rank >= 1 ? Math.max(3, Math.round(S.ap * 1.5)) : Math.max(1, Math.min(2, S.ap)) });
       // 구 절반 넘기기: 남은 수가 적은 구
       if (canTake) { var gb = -1, gn = 99; GU.forEach(function (x, g) { var st = E.guStatus(S, g); if (!st.half && st.have && st.need <= (S.rank >= 1 ? 4 : 2) && st.need < gn) { gn = st.need; gb = g; } }); if (gb >= 0) cand.push({ k: 'gu', g: gb, n: 1, mul: 1.3 }); }
+      if (canTake) { var lt = lmTarget(); if (lt >= 0) { cand.unshift({ k: 'lm', t: lt, n: 1, mul: 1.4 }); cand.push({ k: 'lm', t: lt, n: 1, mul: 1.4 }); } }
       if (S.f[0].money >= 60) cand.push({ k: 'dev', n: 2 + 2 * S.rank });
       if (!cand.length) cand.push({ k: 'take', n: 1 });
       var c = cand[S.month % cand.length];
       q.k = c.k; q.n = c.n; mul = c.mul || 1;
       if (c.k === 'take') { q.b = S.stat.took; q.txt = UNITN + ' ' + c.n + '곳 얻기'; }
       else if (c.k === 'dev') { q.b = S.stat.built; q.txt = '개발 ' + c.n + '번'; }
+      else if (c.k === 'lm') { q.t = c.t; q.txt = D[c.t].lm[0].n + ' 차지'; }
       else { q.g = c.g; q.txt = gShort(c.g) + ' 절반 넘기기'; }
     }
     q.rw = questReward(mul); S.quest = q;
   }
-  function questProg(q) { return q.k === 'take' ? Math.min(q.n, S.stat.took - q.b) : q.k === 'dev' ? Math.min(q.n, S.stat.built - q.b) : q.k === 'gu' ? (E.guStatus(S, q.g).half ? 1 : 0) : 0; }
+  function questProg(q) { return q.k === 'take' ? Math.min(q.n, S.stat.took - q.b) : q.k === 'dev' ? Math.min(q.n, S.stat.built - q.b) : q.k === 'gu' ? (E.guStatus(S, q.g).half ? 1 : 0) : q.k === 'lm' ? (S.owner[q.t] === 0 ? 1 : 0) : 0; }
+  // 지금 칠 수 있는, 다른 세력이 쥔 랜드마크 동 하나 (수입·인원 큰 곳, 숙적 것 먼저)
+  function lmTarget() {
+    var b = -1, bv = 0;
+    E.landmarks().forEach(function (o) {
+      var w = S.owner[o.i]; if (!(w > 0) || fogged(o.i) || !reach || !reach[o.i] || (S.f[0].pact && S.f[0].pact[w] > S.month)) return;
+      var v = o.tax + o.draft + (w === S.rival ? 100 : 0); if (v > bv) { bv = v; b = o.i; }
+    });
+    return b;
+  }
   function questWin(q) {
     q.done = 1; S.qStreak = (S.qStreak || 0) + 1; S.f[0].money += q.rw; S.stat.quests = (S.stat.quests || 0) + 1; S.stat.qBest = Math.max(S.stat.qBest || 0, S.qStreak);
     var el = $('quest'); if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
@@ -1111,14 +1148,14 @@
   }
   function syncQuest() {
     var el = $('quest'), q = S && S.quest; if (!el || !q) return;
-    var pr = q.k === 'keep' ? '' : q.k === 'gu' ? (q.done ? '' : ' ' + E.guStatus(S, q.g).need + '곳 남음') : ' ' + questProg(q) + '/' + q.n, st = S.qStreak || 0;
+    var pr = q.k === 'keep' || q.k === 'lm' ? '' : q.k === 'gu' ? (q.done ? '' : ' ' + E.guStatus(S, q.g).need + '곳 남음') : ' ' + questProg(q) + '/' + q.n, st = S.qStreak || 0;
     el.className = q.done ? 'done' : '';
     el.innerHTML = '<small>' + (q.done ? '이달 과제 완료' : '이달 과제') + (st >= 2 ? ' · 연속 ' + st + '달' : '') + '</small><b>' + (q.done ? '✓ ' : '') + esc(tx(q.txt)) + (q.done ? '' : pr) + ' <em>+' + money(q.rw) + '</em></b>';
   }
   function sync() {
     if (S.quest === undefined) newQuest();
     questCheck();
-    checkFullGu(); checkCombo();
+    checkFullGu(); checkCombo(); setTimeout(checkLm, 0);
     var fresh = updateFog();
     if (fresh.length) { var rn = revealNews(fresh); S.log.unshift({ m: S.month, t: rn, k: 'n' }); }
     computeReach();
@@ -1174,6 +1211,7 @@
   function recReason(j) {
     if (S.rivalPlan && S.rivalPlan.src === j) return '침공 출발지';
     var cp = E.comboPreview(S, j); if (cp.length) return cp[0].n.replace(/ (생활권|연합)$/, '') + ' 완성';
+    if (D[j].lm && D[j].lm.length) return D[j].lm[0].n + ' · ' + E.LM_K[D[j].lm[0].k].ab;
     var g = D[j].g, st = E.guStatus(S, g);
     if (S.rank < 1 && g === bestGu()) return hd(gShort(g)) + (st.need === 1 ? ' 승진' : ' 목표');
     if (S.rank >= 1 && S.rank < 2 && !st.half && st.need <= 2) return gShort(g) + ' 절반까지 ' + st.need;
@@ -1206,9 +1244,9 @@
       var n = E.needFor(S, j, 0.8); if (!n || n > max) return;
       if (n > max - keep) { held0 = true; return; }
       var pv = E.preview(S, j, n); if (!pv.ok) return;
-      var v = (D[j].pop + (D[j].work || 0) * 0.5) * (D[j].g === goalG ? 1.4 : 1) + (S.rivalPlan && S.rivalPlan.src === j ? 1e7 : 0);
+      var v = (D[j].pop + (D[j].work || 0) * 0.5) * (D[j].g === goalG ? 1.4 : 1) * (D[j].lm && D[j].lm.length ? 1.8 : 1) + (S.rivalPlan && S.rivalPlan.src === j ? 1e7 : 0);
       if (!best || v > best.v) best = { t: j, v: v, n: n, pct: pv.pct };
-      if (o === -1 && pv.route && !farVia(pv.route)) { var c = E.persuadeCost(S, j); var pv2 = D[j].pop * (D[j].g === goalG ? 1.4 : 1); if (c <= me.money && (!bestP || pv2 > bestP.v)) bestP = { t: j, v: pv2, c: c }; }
+      if (o === -1 && pv.route && !farVia(pv.route)) { var c = E.persuadeCost(S, j); var pv2 = D[j].pop * (D[j].g === goalG ? 1.4 : 1) * (D[j].lm && D[j].lm.length ? 1.8 : 1); if (c <= me.money && (!bestP || pv2 > bestP.v)) bestP = { t: j, v: pv2, c: c }; }
     }); });
     if (!best && !bestP) {
       Object.keys(reach || {}).some(function (k) { var j = +k; if (S.owner[j] === 0 || fogged(j) || S.owner[j] > 0) return false; var pv = E.preview(S, j, 1); if (!pv.route || farVia(pv.route)) return false; var c = E.persuadeCost(S, j); if (c <= me.money) { bestP = { t: j, v: D[j].pop, c: c }; return true; } return false; });
@@ -1993,18 +2031,25 @@
   }
   function lmHTML() {
     var L = E.landmarks(); if (!L.length) return '';
-    var mine = L.filter(function (o) { return S.owner[o.i] === 0; }).length, disc = E.lmDisc(S);
+    var mine = L.filter(function (o) { return S.owner[o.i] === 0; }).length;
     var rows = L.slice().sort(function (a, b) { var oa = S.owner[a.i] === 0 ? 0 : 1, ob = S.owner[b.i] === 0 ? 0 : 1; return oa - ob || b.s - a.s; });
-    return sec('랜드마크 · 우리 ' + mine + '/' + L.length, '시장은 수입, 산업은 인원, 명소는 설득·공작비 할인(최대 24%), 교통 거점은 다른 거점으로 바로 출동. 모두 수비 +15%.' + (disc ? '<br>지금 할인 −' + Math.round(disc * 100) + '%' : '')) +
+    var kinds = ['mkt', 'ind', 'tour', 'hub'].filter(function (k) { return L.some(function (o) { return o.k === k; }); });
+    var sets = '<div class="rows num lmsets">' + kinds.map(function (k) {
+      var K = E.LM_K[k], n = E.lmOf(S, 0, k).length, done = n >= E.LM_SET;
+      return '<div class="row' + (done ? ' on' : '') + '"><span class="opt">' + ic(k) + '<span><b>' + K.n + ' ' + Math.min(n, E.LM_SET) + '/' + E.LM_SET + '</b><br><small>' + esc(K.ab) + ' · 세트 ' + esc(K.set) + '</small></span></span><span>' + (done ? '<b>완성</b>' : '') + '</span></div>';
+    }).join('') + '</div>';
+    return sec('랜드마크 · 우리 ' + mine + '/' + L.length, '종류마다 고유 능력이 있고, 같은 종류 ' + E.LM_SET + '곳을 모으면 세트 효과가 붙습니다. 모두 수비 +15%.') + sets +
       '<div class="rows num">' + rows.map(function (o) {
         var w = S.owner[o.i], fog = fogged(o.i);
         var who = w === 0 ? '<b>우리</b>' : fog ? '안개 속' : w > 0 ? esc(S.f[w].name) : '독립';
-        return '<button class="row rowBtn lmrow" type="button" data-go1="' + o.i + '"><span class="opt">' + ic(lmIc(o)) + '<span><b>' + esc(o.n) + '</b> · ' + esc(D[o.i].n) + '<br><small>' + who + ' · ' + esc(E.lmFx(o)) + '</small></span></span><span>›</span></button>';
+        return '<button class="row rowBtn lmrow" type="button" data-go1="' + o.i + '"><span class="opt">' + ic(lmIc(o)) + '<span><b>' + esc(o.n) + '</b> · ' + esc(D[o.i].n) + '<br><small>' + who + ' · ' + esc(lmShort(o)) + '</small></span></span><span>›</span></button>';
       }).join('') + '</div>';
   }
+  function lmShort(o) { return (o.tax ? '+' + money(o.tax) + '/월' : '') + (o.draft ? (o.tax ? ' · ' : '') + '+' + o.draft + '명/월' : '') + ' · ' + E.LM_K[o.k].ab; }
+
   function lmBadge(i) {
     var L = D[i].lm; if (!L || !L.length) return '';
-    return L.map(function (o) { return '<div class="lmk">' + ic(lmIc(o)) + '<span><b>' + esc(o.n) + '</b> · ' + E.LM_K[o.k].n + '<br><small>' + esc(E.lmFx(o)) + ' · 수비 +15%</small></span></div>'; }).join('');
+    return L.map(function (o) { return '<div class="lmk">' + ic(lmIc(o)) + '<span><b>' + esc(o.n) + '</b> · ' + E.LM_K[o.k].n + '<br><small>' + esc(E.lmFx(o)) + ' · 수비 +15%<br>' + esc(lmSetLine(o.k)) + '</small></span></div>'; }).join('');
   }
   function govBadge(i) {
     var g = E.govSite(S, i); if (!g) return '';
@@ -2223,7 +2268,7 @@
   function menuSheet(sh) {
     var html = '<div class="head"><div><h2>메뉴</h2></div><button class="x" type="button" aria-label="닫기">×</button></div>';
     // 한눈에 보기: 규칙 전체 대신 여섯 줄
-    html += '<div class="sec">한눈에 보기</div><ol class="prose brief"><li>빨간 테두리 동을 눌러 <b>공격</b>(인원) · <b>설득</b>(돈) · <b>공작</b>(돈+결재)</li><li>한 달에 <b>결재</b> 수만큼 하고 <b>다음 달</b></li><li>한 ' + GRP + ' 절반 → ' + R1N + ' · 인구 60% → 선거 → ' + MAYOR + '</li><li>개발은 수입·인원을 늘리지만 <b>대가</b>가 있음</li><li><b>이달 과제</b>·정책 카드·조합이 보너스</li><li><b>예고</b>(침공·포섭·보복)가 뜨면 그 동을 눌러 대비</li></ol>';
+    html += '<div class="sec">한눈에 보기</div><ol class="prose brief"><li>빨간 테두리 동을 눌러 <b>공격</b>(인원) · <b>설득</b>(돈) · <b>공작</b>(돈+결재)</li><li>한 달에 <b>결재</b> 수만큼 하고 <b>다음 달</b></li><li>한 ' + GRP + ' 절반 → ' + R1N + ' · 인구 60% → 선거 → ' + MAYOR + '</li><li>개발은 수입·인원을 늘리지만 <b>대가</b>가 있음</li><li><b>이달 과제</b>·정책 카드·조합이 보너스</li>' + (E.landmarks().length ? '<li>아이콘 붙은 동은 <b>랜드마크</b> · 종류마다 능력, 같은 종류 3곳이면 세트</li>' : '') + '<li><b>예고</b>(침공·포섭·보복)가 뜨면 그 동을 눌러 대비</li></ol>';
     html += '<div class="sec">게임 방법</div><ul class="prose"><li>빨간 테두리 동을 눌러 인원을 보내면 공격합니다. 공격과 설득은 결재를 씁니다.</li><li>보낸 인원은 다음 달에 돌아옵니다. 그동안 우리 동 방어가 약해지니 나눠서 쓰세요.</li><li>지도 왼쪽 위의 이달 과제를 해내면 예산 보상을 받습니다. 연달아 해내면 보상이 10%씩 커집니다(최대 +50%).</li><li>다른 세력의 동을 누르면 공격 옆에 공작이 있습니다. 이간질·내부 포섭·내분 조장·여론전. 성공률은 우리 치안 개발과 상대 성향으로 정해지고 들키면 대가가 있습니다. 상대가 우리 동을 포섭하려 하면 치안을 올려 막으세요.</li><li>한 달에 같은 세력을 두 번 넘게 치면 그 세력이 보복을 예고합니다.</li><li>본거지를 잃거나 동이 4곳 이하가 되면 3달 동안 재기의 기회가 옵니다. 12달 동안 동 5곳을 못 넘기면 패배입니다.</li><li>수입는 실제 직장인 수(주민 수 일부 포함), 동원은 실제 주민 수, 방어는 낮 인구(주민 + 직장인 절반)에 거의 비례합니다. 규모가 4배면 약 2.8배, 10배면 약 5.6배입니다. 작은 동은 관리비도 적게 듭니다. 동네 유형마다 특성이 있습니다.</li><li>우리 동을 누르면 개발합니다. 값은 어느 동이나 같고, 버튼 옆에 실제로 늘어나는 양이 나옵니다. 우리 동이 3개 이하일 때는 지원금이 나옵니다.</li><li>한 ' + GRP + '의 동을 절반 이상 차지하면 ' + R1N + ', 그런 ' + Jm(GRP, '이', '가') + ' ' + R2 + '개면 ' + R2S + ', ' + CNAME + ' 인구 60%면 ' + MAYOR + '입니다. 인구는 통계 기준으로 고정이라 개발해도 늘지 않습니다.</li><li>' + Jm(GRP, '을', '를') + ' 통째로 먹으면 그 ' + GRP + '의 재정자립도만큼 수입가 늘어납니다.' + (SEOUL ? '' : ' (' + (CITY_ID === 'busan' ? '부산은 보도된 수치, 중구만 추정' : '상가·직장인 밀도로 만든 게임용 추정치' + (KIND !== 'metro' && KIND !== 'nation' && /부산/.test(DATA.full) ? ', 부산 구는 보도된 수치' : '')) + ')') + '</li><li>' + R1N + '부터는 ' + GRP + ' 현황에서 한꺼번에 공격·설득·개발할 수 있습니다.</li><li>처음에는 우리 ' + Jm(GRP, '과', '와') + ' 맞닿은 ' + GRP + '만 보입니다. 땅을 넓히면 안개가 걷힙니다. 동네 통계는 안개 속에서도 볼 수 있습니다.</li><li>개발은 단계마다 이름 붙은 시설이 생깁니다. 3단계·5단계 시설은 옆 우리 동까지 효과가 미칩니다. 예: 자치경찰대(치안 3단계)는 옆 우리 동 방어 +15%, 자치소방서(치안 5단계)는 그 일대 독립을 막습니다.</li><li>동네 조합: 일터 동과 맞닿은 주거 동 둘(직주근접, 동원 +20%), 이어진 상권 동 셋(골목상권, 상권 개발비 −30%), 지하철로 이어진 역세권 셋(환승, 기습 불이익 없음)을 모으면 그 동들에만 보너스가 붙습니다. 종류마다 한 판에 한 번입니다.</li><li>시설의 옆 동 효과는 같은 종류끼리 2곳까지만 겹칩니다(수입·동원 최대 +20%, 방어 최대 +30%). 자치소방서는 독립만 막고, 민심이 낮아 줄어드는 수입·동원은 그대로입니다. 시설이 있는 동을 빼앗기면 그 효과는 그 즉시 사라집니다.</li><li>몇 달마다 정부 공모가 열립니다. 공공기관은 오래 벌고, 공공병원은 민심을 지키고, 자원회수시설은 지원금을 착공·준공 두 번에 나눠 주는 대신 민심을 깎습니다. 후반에는 바로 효과가 나는 안전센터 공모가 섞입니다. 다른 세력도 조건과 부담금을 채워야 신청할 수 있고, 아무도 없으면 유찰됩니다. 효과는 게임용으로 지어낸 것입니다.</li><li>숙적은 우리가 크게 진 직후, 우리 인원이 대부분 나가 있을 때, 공사 중이거나 많이 키운 동이 국경에 있을 때 움직입니다. 힘이 다 빠진 숙적은 본거지만 남겨 달라며 협상을 걸어옵니다. ' + R2S + '부터는 작은 세력도 협상을 제안합니다.</li><li>지도의 작은 색 점은 우리 동의 개발 단계입니다. 노랑 상권, 파랑 교통, 초록 주거, 회색 치안. ' + (SEOUL ? '산 무늬는 산을 낀 동네를 대략 표시한 것입니다.' : '') + '</li><li>시작한 동의 유형에 따라 한 판 내내 대표 능력 하나를 씁니다. 점령한 동은 특성 보너스만 줍니다.</li><li>설득·주민투표·통합·협상으로 들어온 동은 민심이 높지만 첫 달 수입이 50%이고 매달 15%p씩 늘어 약 4달 뒤 정상이 됩니다. 주거·치안을 올리면 더 빨라집니다. 공격으로 뺏은 동은 대신 민심 35에서 시작합니다.</li><li>숙적은 공격하기 한 달 전에 어느 동 앞에 모이는지, 몇 명인지 알려 줍니다. 그 동을 누르면 막는 방법(인원 남기기, 치안, 협정, 선제공격)이 나옵니다. 대비가 돼 있으면 저쪽이 공격을 접습니다.</li><li>민심이 40 아래인 동은 독립할 수 있습니다. ' + R1N + '부터 주민 화합 사업으로 막을 수 있습니다.</li><li>세력의 본거지(검은 점)를 빼앗으면 그 세력은 무너지고 동 일부가 따라옵니다. 큰 세력일수록 본거지가 단단하고, 본거지는 지하철로 칠 수 없습니다.</li><li>새로 얻은 동은 그달 말부터 수입에 들어오지만, 민심이 회복될 때까지는 적게 들어옵니다.</li><li>승진할 때와 반년마다 정책 카드 세 장 중 하나를 고릅니다. 고른 카드는 한 판 내내 적용됩니다.</li><li>' + CNAME + ' 인구 45%를 넘기면 남은 세력이 반동장 연합을 맺습니다. 연합 세력은 서로 싸우지 않고 우리만 노리며, 협정·통합을 받지 않습니다.</li><li>인구 60%를 넘기면 ' + E.C.ELECT_WAIT + '달 뒤 ' + MAYOR + ' 선거가 열립니다. 우리 동 주민은 민심에 따라 35~90%, 맞닿은 독립 동은 35%, 그 밖의 독립 동은 25%, 다른 세력 동은 10%(협정 중이면 20%)가 우리를 찍습니다. 과반이면 취임, 못 넘기면 6달 뒤 재선거입니다.</li><li>세력마다 회장이 있습니다. 얼굴과 대사는 지어낸 것입니다. 우리가 치면 원한이, 협정을 끝까지 지키면 호감이 쌓입니다. 원한이 깊은 회장은 먼저 쳐들어오고, 호감이 있는 회장은 덜 치고 협정이 싸지며 연합에도 잘 안 듭니다. 우리에게 무너진 회장은 다른 세력의 고문으로 들어가 그 세력을 더 독하게 만듭니다.</li><li>개발에는 대가가 있습니다. 상권은 주거 동네 민심을, 교통은 그 동 방어를, 주거는 그 동 수입를, 번화가의 치안은 그 동 수입를 조금씩 깎습니다.</li><li>선거가 잡히면 공약 두 개를 고르고, ' + GRP + ' 화면에서 결재 1건으로 유세합니다. 한 ' + GRP + '에서 세 번까지. 원한 많은 회장은 맞불 유세를 합니다.</li><li>' + Jm(R1N, '이', '가') + ' 되면 이어진 우리 ' + UNITN + ' 3~8개를 묶어 이름 붙인 행정구역을 만들 수 있습니다. 구역은 한 번에 작전·개발하고 수입 +5%. 원래 ' + GRP + '가 다른 ' + UNITN + '을 넣으면 그 동 민심이 떨어집니다.</li><li>판이 끝나면 땅을 넓혀 온 기록을 처음부터 다시 볼 수 있습니다.</li><li>' + Jm(MAYOR, '이', '가') + ' 된 뒤에도 남은 동까지 계속 먹을 수 있습니다.</li></ul>';
     html += '<div class="sec">소리</div><div class="acts"><button class="btn" id="sndBtn" type="button">' + (soundOn ? '효과음 켜짐 · 끄기' : '효과음 꺼짐 · 켜기') + '</button><button class="btn" id="musBtn" type="button">' + (bgmBad ? '배경음악 파일 없음' : musicOn ? '배경음악 켜짐 · 끄기' : '배경음악 꺼짐 · 켜기') + '</button></div>';
     html += '' + sec('상대 턴 보기', '다음 달을 누르면 다른 세력이 한 일을 하나씩 보여 줍니다. 우리 땅에서 난 일은 항상, 우리 근처 다툼은 몇 건만 보여 주고 나머지는 지도에 바로 반영합니다. 보는 중에 화면을 누르면 빨라지고, 한 번 더 누르면 건너뜁니다.') + '<div class="chips" id="rpMode">' + [['normal', '보통'], ['fast', '빠르게'], ['off', '끄기']].map(function (m) { return '<button class="chip' + (RPM === m[0] ? ' on' : '') + '" type="button" data-m="' + m[0] + '"' + (RPM === m[0] ? ' aria-pressed="true"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>';
@@ -2452,7 +2497,7 @@
     if (S.elect && S.camp && !(S.camp.pl || []).length) return showElectNotice(true);
   }
   function showCard(html) { $('rpBar').hidden = true; $('card').innerHTML = tx(html); $('over').hidden = false; var b = $('card').querySelector('button'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); } } $('card').scrollTop = 0; }
-  function hideCard() { $('over').hidden = true; save(); dirty(); }
+  function hideCard() { $('over').hidden = true; save(); dirty(); if (S && S.lmNew && S.lmNew.length) setTimeout(checkLm, 60); }
   function nickOf(win) {
     var st = S.stat, gu = GU[D[S.start].g].n;
     if (!win) return gu + '의 전직 동장';
