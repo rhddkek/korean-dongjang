@@ -2,8 +2,7 @@
 var Engine = (function () {
   'use strict';
   var C = {
-    WIN_POP: 0.6, COAL_POP: 0.45, ELECT_WAIT: 3,
-    GRACE: 8,            // 처음 몇 달은 AI가 플레이어를 건드리지 않음
+    WIN_POP: 0.6, ELECT_WAIT: 3,
     COST: [25, 50, 90, 150, 240],
     RECRUIT: 1.2,        // 예산 1억 = 1.2명 (고정가)
     SHARE: 0.2,         // 세력 인원 중 방어에 합류하는 비율
@@ -54,6 +53,62 @@ var Engine = (function () {
     paper: { n: '결재 간소화', e: '한 달 결재 +1건', tag: '행정' },
     intel: { n: '정보망', e: '모든 지역의 안개가 걷힘', tag: '행정' }
   };
+  // 난이도: 숫자는 화면에 그대로 공개함. ai = AI 수입·인원 배율, coal = 반동장 연합이 생기는 우리 인구 몫, skip = AI가 우리 동을 그냥 지나칠 확률,
+  //   grace = 처음 안 건드리는 달, aid = 공동 방위(맞닿은 다른 세력이 방어에 보태는 인원 비율)
+  var DIFF = [
+    { n: '쉬움', ai: 1, coal: 0.45, skip: 0.58, grace: 8, aid: 0 },
+    { n: '보통', ai: 1.25, coal: 0.33, skip: 0.45, grace: 7, aid: 0.15 },
+    { n: '어려움', ai: 1.46, coal: 0.28, skip: 0.38, grace: 6, aid: 0.2 },
+    { n: '지옥', ai: 1.65, coal: 0.24, skip: 0.3, grace: 5, aid: 0.3 }
+  ];
+  function graceOf(s) { return dif(s).grace; }
+  // 같은 배율이라도 지도마다 체감이 크게 달라서(동이 적으면 빈 땅이 빨리 없어짐) 지도별로 자동 봇 승률을 재서 맞춘 값을 씀.
+  //   h = 0 쉬움, 1 보통, 2 어려움, 3 지옥 사이를 잇는 눈금. 0보다 작으면 상대를 더 약하게. tools/calib_diff.js가 구함
+  var HARD = {
+    seoul: [-0.03, 0.75, 1.45, 2.3], busan: [-0.25, 0.3, 0.73, 1.21], daegu: [-0.31, 0.33, 0.83, 1.39], incheon: [-0.4, 0.53, 1.26, 2.07],
+    gwangju: [-0.19, 0.53, 1.1, 1.72], daejeon: [-0.15, 0.34, 0.73, 1.16], ulsan: [-0.81, 0.26, 1.1, 2.03], gyeonggi: [-0.27, 0.67, 1.41, 2.23],
+    gangwon: [-1, -0.18, 0.57, 1.4], chungbuk: [-1, -0.2, 0.54, 1.35], chungnam: [-0.87, -0.16, 0.4, 1.02], jeonbuk: [-0.91, -0.25, 0.27, 0.84],
+    gyeongbuk: [-1, -0.57, 0.25, 1.16], gyeongnam: [-1, -0.5, 0.1, 0.76], jeju: [-0.6, 0.25, 0.91, 1.65], daegyeong: [-0.88, -0.21, 0.32, 0.9],
+    gyeongsang: [-1, -0.11, 0.95, 2.13], jeonnam: [-1, -0.43, 0.31, 1.12], jeolla: [-1, -0.24, 0.52, 1.36], korea: [-1, 0.32, 1.51, 2.82]
+  }, DL = null;
+  function atH(h) {
+    var k = Math.max(0, Math.min(2, Math.floor(h))), t = Math.max(0, Math.min(1, h - k)), a = DIFF[k], b = DIFF[k + 1], m = function (x) { return Math.round((a[x] + (b[x] - a[x]) * t) * 100) / 100; };
+    return { ai: Math.round((m('ai') + Math.min(0, h) * 0.3) * 100) / 100, coal: m('coal'), skip: m('skip'), grace: Math.round(a.grace + (b.grace - a.grace) * t), aid: m('aid') };
+  }
+  function setHard(L) { DL = DIFF.map(function (f, k) { var x = atH(L ? L[k] : k); x.n = f.n; return x; }); }
+  function difOf(k) { return (DL || DIFF)[k] || (DL || DIFF)[0]; }
+  function dif(s) { return difOf(s.diff || 0); }
+  // 평판 0~100 (시작 50): 협정·설득·통합 비용, 연합이 생기는 시점, 공동 방위에 반영
+  function repOf(s) { return s.rep === undefined ? 50 : s.rep; }
+  function repTier(s) { var r = repOf(s); return r >= 75 ? '존경' : r >= 58 ? '신뢰' : r >= 38 ? '보통' : r >= 20 ? '경계' : '악명'; }
+  function addRep(s, v, why) {
+    var a = repOf(s); s.rep = Math.max(0, Math.min(100, a + v));
+    if (!why) return;
+    s.repLog = s.repLog || [];
+    var h = s.repLog[0];
+    if (h && h.m === s.month && h.why === why) h.v += v; else s.repLog.unshift({ m: s.month, v: v, why: why });
+    if (s.repLog.length > 6) s.repLog.length = 6;
+  }
+  function coalAt(s) { return Math.max(0.12, dif(s).coal + (repOf(s) - 50) * 0.0016); }
+  function repDeal(s) { return 1.4 - 0.008 * repOf(s); }
+  function repTalk(s) { return 1.2 - 0.004 * repOf(s); }
+  // 명분: 있으면 침공해도 평판이 안 깎이고 보복도 없음
+  function causeOf(s, o, t) {
+    var f = s.f[o]; if (!f || !f.ai) return '';
+    var L = s.lostTo && t !== undefined && s.lostTo[t];
+    if (L && L >= s.month - 12) return '되찾기';
+    if ((f.hitUs || -99) >= s.month - 6) return '반격';
+    if ((s.rivalPlan && s.rivalPlan.f === o) || (s.foeOp && s.foeOp.f === o) || f.retal) return '선제 방어';
+    if ((f.tookFree || -99) >= s.month - 12) return '자치 동 보호';
+    if (inCoal(s, o)) return '연합 대응';
+    return '';
+  }
+  // 다음 침공으로 깎일 평판
+  function hitCost(s, o, t) {
+    if (o === -1) return s.free && s.free[t] !== undefined ? 8 : 0;
+    var f = s.f[o]; if (!f || !f.ai || f.puppet || causeOf(s, o, t)) return 0;
+    return f.hitM === s.month && f.hitN ? 3 : 2;
+  }
   function isPup(s, o) { return o > 0 && !!(s.f[o] && s.f[o].puppet); }
   function foe(s, o) { return o > 0 && !(s.f[o] && s.f[o].puppet); }
   function hasCard(s, k) { return !!(s.cards && s.cards.indexOf(k) >= 0); }
@@ -166,7 +221,7 @@ var Engine = (function () {
   function waterShuttle(w) { return w === '한강' ? '한강 셔틀버스' : w && w.indexOf('바다') >= 0 ? '연안 셔틀버스' : w ? w + ' 셔틀버스' : '도심 셔틀버스'; }
   // 모드: 광역시(기본) / 도(prov) / 통합(combo) / 전국(nation). 직급·묶음 이름이 바뀜
   function setCity(c) {
-    CITY = c;
+    CITY = c; setHard(HARD[c.id]);
     var m = c.mode || {};
     C.KIND = m.kind || 'metro';
     C.RANKS = m.kind ? [m.kind === 'nation' ? '시장·군수·구청장' : '읍면동장', m.r1, m.r2, m.final] : ['동장', '구청장', c.id === 'seoul' ? '권역장' : '부시장', c.name + '시장'];
@@ -357,7 +412,7 @@ var Engine = (function () {
   }
   function officeOf(n) { var h = headOf(n); return stem(n) + ' ' + (/읍장$/.test(h) ? '읍장실' : /면장$/.test(h) ? '면장실' : /동장$/.test(h) ? '동장실' : /청장$/.test(h) ? '구청' : /군수$/.test(h) ? '군청' : '시청'); }
 
-  function create(data, start, seed) {
+  function create(data, start, seed, diff) {
     if (D !== data) setData(data);
     var n = data.d.length;
     var s = {
@@ -368,7 +423,8 @@ var Engine = (function () {
       stat: { took: 0, lost: 0, sent: 0, home: 0, built: 0, merged: 0, biggest: 0, talked: 0, raid: 0, bridge: 0, guop: 0, events: 0 },
       ev: null, evUsed: [], nextEv: 4 + Math.floor((seed >>> 3) % 3), rival: -1, rivalAt: 0,
       weakAt: -9, gov: { open: null, sites: {}, nextAt: 6, idx: 0 }, abil: abilityOf(data.d[start].type), scoutAt: {}, vote: null, express: -99, rallyAt: -99, stable: {}, exprProj: false, rivalPlan: null, awayLate: 0,
-      cards: [], cardOffer: null, cardQ: 0, cardNext: 6, coal: null, elect: null, camp: null, zones: [], zoneSeq: 0
+      cards: [], cardOffer: null, cardQ: 0, cardNext: 6, coal: null, elect: null, camp: null, zones: [], zoneSeq: 0,
+      diff: DIFF[diff] ? diff : 0, rep: 50, repLog: [], lostTo: {}, fresh: {}, free: {}
     };
     var me = { id: 0, name: officeOf(data.d[start].n), cap: start, money: Math.max(60, Math.round(30 + data.d[start].E * 2)), troops: Math.max(230, Math.round(130 + data.d[start].P * 1.9)), away: 0, ai: false, alive: true, c: 0, pact: {}, grudge: 0 };
     s.f.push(me);
@@ -621,17 +677,31 @@ var Engine = (function () {
       tax += aidTax; draft += aidDraft;
     }
     var trib = 0;
-    if (fid === 0) s.f.forEach(function (f) { if (f.puppet && f.alive) trib += tribOf(s, f); });
+    var fr = fid === 0 ? freeTax(s) : 0;
+    if (fid === 0) { trib += fr; s.f.forEach(function (f) { if (f.puppet && f.alive) trib += tribOf(s, f); }); }
     else if (s.f[fid].puppet) trib = -Math.max(0, tax) * s.f[fid].puppet.rate;
-    return { n: list.length, tax: tax, draft: draft, up: up, net: tax - up + trib, trib: trib, decay: s.f[fid].troops * 0.015, full: Object.keys(fm).length, aidTax: aidTax, aidDraft: aidDraft, govIn: govIn, govOut: govOut };
+    return { n: list.length, tax: tax, draft: draft, up: up, net: tax - up + trib, trib: trib, freeIn: fr, decay: s.f[fid].troops * 0.015, full: Object.keys(fm).length, aidTax: aidTax, aidDraft: aidDraft, govIn: govIn, govOut: govOut };
   }
   // 괴뢰국이 우리에게 바치는 월 상납 (그 나라 수입 × 상납률)
+  function freeTax(s) { var v = 0; if (s.free) Object.keys(s.free).forEach(function (i) { if (s.owner[i] === -1) v += D.d[i].tax * SPX.trib; }); return v; }
   function tribOf(s, f) {
     var list = dongsOf(s, f.id), fm = fullMapOf(s, f.id, list), tax = 0;
     list.forEach(function (i) { tax += taxOf(s, i, fm) + govTaxOf(s, i); });
     return Math.max(0, tax) * f.puppet.rate;
   }
-  function defense(s, i) {
+  // 공동 방위: 우리가 칠 때, 연합 세력(평판이 나쁘면 연합 전이라도)이 맞닿은 이웃 동에 인원을 보탬
+  function aidOf(s, i, base) {
+    var o = s.owner[i], A = dif(s).aid; if (!A || !(o > 0) || isPup(s, o)) return null;
+    if (!inCoal(s, o) && repOf(s) >= 30) return null;
+    var seen = {}, by = [], sum = 0;
+    D.d[i].a.forEach(function (j) {
+      var k = s.owner[j]; if (!(k > 0) || k === o || seen[k] || isPup(s, k)) return; seen[k] = 1;
+      var f = s.f[k]; if (!f.alive || (s.f[0].pact && s.f[0].pact[k] > s.month) || (f.war && f.war.until >= s.month) || (inCoal(s, o) && !inCoal(s, k))) return;
+      var v = Math.min(f.troops * A, base * 2); if (v < 1) return; by.push([k, v]); sum += v;
+    });
+    return sum ? { sum: sum, by: by } : null;
+  }
+  function defense(s, i, vsMe) {
     var d = D.d[i], o = s.owner[i];
     var base = (d.lm.length ? LM_DEF : 1) * d.base * (TYPES[d.type].def || 1) * (1 + 0.35 * lv(s, i, 3)) * (0.6 + 0.4 * s.min[i] / 100) * (1 + 0.15 * Math.min(2, nbLv(s, i, 3, 3))) * (1 - 0.05 * lv(s, i, 1));
     var share = 0;
@@ -646,7 +716,8 @@ var Engine = (function () {
       var alert = o === 0 && !isCap && s.rivalPlan && s.rivalPlan.t === i;   // 예고된 동은 주민들이 대비해 대기 인원을 더 받음
       share = o === 0 ? Math.min(s.f[o].troops * (isCap ? 0.4 : alert ? 0.3 : 0.24), base * (alert ? 8 : 3)) : Math.min(s.f[o].troops * (isCap ? 0.4 : C.SHARE), base * C.SHARE_CAP);
     }
-    return { base: base, share: share, total: base + share };
+    var aid = vsMe ? aidOf(s, i, base) : null, as = aid ? aid.sum : 0;
+    return { base: base, share: share, aid: as, aidBy: aid ? aid.by : null, total: base + share + as };
   }
 
   // 공격 경로: 땅 / 한강 다리 / 지하철 중 가장 유리한 것
@@ -679,7 +750,7 @@ var Engine = (function () {
   function preview(s, t, n) {
     var f = s.f[0];
     var r = route(s, 0, t);
-    var out = { ok: false, reason: '', route: r, def: defense(s, t), pct: 0, atk: 0 };
+    var out = { ok: false, reason: '', route: r, def: defense(s, t, 1), pct: 0, atk: 0 };
     if (s.owner[t] === 0) { out.reason = '우리 동입니다.'; return out; }
     if (!r) { out.reason = '우리 땅과 붙어 있지 않습니다.'; return out; }
     var o = s.owner[t];
@@ -700,7 +771,7 @@ var Engine = (function () {
   function needFor(s, t, pct) {
     var r = route(s, 0, t);
     if (!r) return 0;
-    var def = defense(s, t).total;
+    var def = defense(s, t, 1).total;
     var ratio = Math.pow(pct / (1 - pct), 1 / 3);
     return Math.ceil(def * ratio / (1 + r.mult));
   }
@@ -715,11 +786,14 @@ var Engine = (function () {
     if (b0) { for (var i = 0; i < s.owner.length; i++) if (s.owner[i] !== b0[i]) ch.push([i, s.owner[i]]); }
     e.ch = e.ch || ch; RP.ev.push(e);
   }
+  function att0(s, fid) { s.f[fid].hitUs = s.month; }
   function resolve(s, fid, t, n, r, plan) {
-    if (fid === 0 && s.owner[t] > 0) hitBy(s, s.owner[t]);
+    if (fid === 0 && s.owner[t] > 0) hitBy(s, s.owner[t], t);
+    if (fid === 0 && s.owner[t] === -1 && s.free && s.free[t] !== undefined) addRep(s, -8, '자치 약속 깸');
+    if (fid > 0 && s.owner[t] === 0) att0(s, fid);
     var b0 = RP && fid > 0 ? s.owner.slice() : null;
     var att = s.f[fid], o = s.owner[t];
-    var def = defense(s, t);
+    var def = defense(s, t, fid === 0);
     var a = n * (1 + r.mult) * (fid > 0 && o === 0 && att.adv ? 1.1 : 1);   // 우리에게 원한 있는 고문이 붙은 세력은 더 독하게 침
     var p = winChance(a, def.total);
     var win = rnd(s) < p;
@@ -727,6 +801,7 @@ var Engine = (function () {
     if (win) {
       lost = Math.min(n * 0.92, def.total * (0.34 + rnd(s) * 0.18) * Math.sqrt(def.total / Math.max(a, 1)));
       if (o >= 0) { s.f[o].troops = Math.max(0, s.f[o].troops - def.share * 0.55); }
+      if (def.aidBy) def.aidBy.forEach(function (x) { s.f[x[0]].troops = Math.max(0, s.f[x[0]].troops - x[1] * 0.4); });
       res.lost = Math.round(lost);
       att.troops -= n;
       if (quickOk(s, fid, r)) { att.troops += n - lost; res.quick = 1; s.expQ = (s.expQ || 0) + 1; } else att.away = (att.away || 0) + n - lost;
@@ -760,6 +835,9 @@ var Engine = (function () {
   function capture(s, fid, t, res) {
     var o = s.owner[t];
     s.owner[t] = fid;
+    if (o === 0 && fid > 0) { s.lostTo = s.lostTo || {}; s.lostTo[t] = s.month; }
+    if (fid > 0 && s.free && s.free[t] !== undefined) { s.f[fid].tookFree = s.month; delete s.free[t]; }
+    if (fid === 0) { s.fresh = s.fresh || {}; s.fresh[t] = s.month; if (s.free) delete s.free[t]; if (s.lostTo) delete s.lostTo[t]; }
     s.min[t] = 35;
     if (s.settle) delete s.settle[t];   // 공격으로 얻은 동은 낮은 민심이 대신함
     for (var k = 0; k < 4; k++) s.dev[t * 4 + k] = Math.max(0, s.dev[t * 4 + k] - (k === 3 ? 1 : 0));
@@ -913,7 +991,33 @@ var Engine = (function () {
     s.f[0].troops += n;
     return { ok: true, n: n };
   }
-  function persuadeCost(s, i) { return Math.round(D.d[i].base * 0.65 * (1 + 0.35 * lv(s, i, 3)) * (hasCard(s, 'talk') ? 0.7 : 1) * (downOn(s) ? 0.7 : 1) * (s.cheap && s.cheap[i] > s.month ? 0.6 : 1) * (1 - lmDisc(s))); }
+  function persuadeCost(s, i) { return Math.round(D.d[i].base * 0.65 * (1 + 0.35 * lv(s, i, 3)) * (hasCard(s, 'talk') ? 0.7 : 1) * (downOn(s) ? 0.7 : 1) * (s.free && s.free[i] !== undefined && s.free[i] + 12 >= s.month ? 0.5 : s.cheap && s.cheap[i] > s.month ? 0.6 : 1) * (1 - lmDisc(s)) * repTalk(s)); }
+  // ---- 점령 뒤 선택: 이번 달 공격으로 얻은 동을 흡수(그대로) · 약탈 · 자치 위임
+  var SPX = { rep: 5, more: 3, free: 4, loot: 4, nb: 4, trib: 0.4 };
+  function spoilList(s, list) { return (list || []).filter(function (i) { return s.owner[i] === 0 && s.f[0].cap !== i && s.fresh && s.fresh[i] === s.month; }); }
+  function lootOf(s, i) { var c = 0; for (var k = 0; k < 4; k++) for (var l = 0; l < lv(s, i, k); l++) c += C.COST[l] * 0.25; return Math.round(D.d[i].tax * SPX.loot + c); }
+  function spoilInfo(s, list) {
+    var l = spoilList(s, list), m = 0, nb = {};
+    l.forEach(function (i) { m += lootOf(s, i); D.d[i].a.forEach(function (j) { if (s.owner[j] === 0 && l.indexOf(j) < 0) nb[j] = 1; }); });
+    return { list: l, n: l.length, loot: m, nb: Object.keys(nb).length, lootRep: SPX.rep + SPX.more * Math.max(0, l.length - 1), freeRep: Math.min(8, SPX.free + 2 * Math.max(0, l.length - 1)), trib: Math.round(l.reduce(function (a, i) { return a + D.d[i].tax * SPX.trib; }, 0)), lootNb: SPX.nb };
+  }
+  function spoil(s, list, kind) {
+    var x = spoilInfo(s, list); if (!x.n) return { err: '이번 달에 공격으로 얻은 동만 고를 수 있습니다.' };
+    x.list.forEach(function (i) { delete s.fresh[i]; });
+    if (kind === 'loot') {
+      s.f[0].money += x.loot; addRep(s, -x.lootRep, '약탈'); s.stat.loot = (s.stat.loot || 0) + x.n;
+      var hit = {};
+      x.list.forEach(function (i) { s.min[i] = 10; for (var k = 0; k < 4; k++) s.dev[i * 4 + k] = Math.max(0, s.dev[i * 4 + k] - 1); D.d[i].a.forEach(function (j) { if (s.owner[j] === 0 && x.list.indexOf(j) < 0 && !hit[j]) { hit[j] = 1; s.min[j] = Math.max(10, s.min[j] - SPX.nb); } }); });
+      pushLog(s, (x.n > 1 ? x.n + '곳' : D.d[x.list[0]].n) + ' 약탈 · 예산 +' + x.loot + '억 · 평판 −' + x.lootRep, 'bad', x.list[0]);
+    } else if (kind === 'free') {
+      s.free = s.free || {};
+      x.list.forEach(function (i) { s.owner[i] = -1; s.min[i] = 90; s.free[i] = s.month; if (s.lmO) LM.forEach(function (o, k) { if (o.i === i) s.lmO[k] = -1; }); if (s.lmNew) s.lmNew = s.lmNew.filter(function (k) { return LM[k].i !== i; }); });
+      addRep(s, x.freeRep, '자치 위임'); s.stat.freed = (s.stat.freed || 0) + x.n;
+      pushLog(s, (x.n > 1 ? x.n + '곳' : D.d[x.list[0]].n) + ' 자치 위임 · 평판 +' + x.freeRep + ' · 매달 상납 +' + x.trib + '억', 'good', x.list[0]);
+    }
+    afterChange(s);
+    return { ok: true, n: x.n, loot: x.loot, kind: kind };
+  }
   function downOn(s) { return !!(s.down && s.down.until >= s.month); }
   function persuade(s, i) {
     if (s.owner[i] !== -1) return { err: '독립 동만 설득할 수 있습니다.' };
@@ -939,7 +1043,7 @@ var Engine = (function () {
   function opOdds(s, fid, k) {
     var tr = traitOf(s, fid), f = s.f[fid], mine = dongsOf(s, 0), sec = 0, n = mine.length;
     mine.forEach(function (i) { sec += lv(s, i, 3); });
-    var p = OPS[k].p + Math.min(0.2, sec / Math.max(1, n) * 0.08) + (s.month > C.GRACE && n < 5 ? 0.12 : s.month > C.GRACE && n < 10 ? 0.05 : 0) + (tr.spy || 0) - ((f.hate || 0) >= 55 ? 0.1 : 0) - 0.12 * (f.heat || 0) + (downOn(s) ? 0.1 : 0);
+    var p = OPS[k].p + Math.min(0.2, sec / Math.max(1, n) * 0.08) + (s.month > graceOf(s) && n < 5 ? 0.12 : s.month > graceOf(s) && n < 10 ? 0.05 : 0) + (tr.spy || 0) - ((f.hate || 0) >= 55 ? 0.1 : 0) - 0.12 * (f.heat || 0) + (downOn(s) ? 0.1 : 0);
     return Math.max(0.1, Math.min(0.9, p));
   }
   function feudPartner(s, fid) {
@@ -993,6 +1097,7 @@ var Engine = (function () {
       }
       else { var hit = 0; GUDONGS[r.g].forEach(function (i) { var w = s.owner[i]; if (w > 0 && !isPup(s, w) && s.f[w].cap !== i) { s.min[i] = Math.max(5, s.min[i] - 45); hit++; } }); if (!s.smearAt) s.smearAt = {}; s.smearAt[r.g] = s.month; out.hit = hit; pushLog(s, '여론전 성공 · ' + r.gn + ' 세력 동 ' + hit + '곳 민심 급락', 'good'); }
     } else {
+      addRep(s, -4, '공작 발각');
       if (k === 'feud') { feel(s, r.f, 25, 0); feel(s, r.b, 25, 0); pushLog(s, '이간질 들킴 · ' + f.name + '·' + s.f[r.b].name + '이 우리를 미워합니다', 'bad'); }
       else if (k === 'bribe') { feel(s, r.f, 20, 0); pushLog(s, '포섭 들킴 · ' + r.cost + '억 날림', 'bad', t); setRetal(s, r.f, '포섭 시도'); }
       else if (k === 'split') { feel(s, r.f, 20, 0); f.tightUntil = s.month + 6; pushLog(s, '내분 공작 들킴 · ' + f.name + ' 6달 경계', 'bad'); }
@@ -1011,21 +1116,21 @@ var Engine = (function () {
       var f = s.f[q.f];
       if (s.owner[q.t] === 0 && f.alive && s.f[0].cap !== q.t && !(s.f[0].pact && s.f[0].pact[q.f] > s.month)) {
         if (rnd(s) < foeOpDef(s, q.t)) { pushLog(s, D.d[q.t].n + ' 포섭 시도를 막았습니다 (' + f.name + ')', 'good', q.t); s.stat.foeOpStop = (s.stat.foeOpStop || 0) + 1; }
-        else { s.owner[q.t] = q.f; s.min[q.t] = 50; if (RP) rpPush(s, { k: 'atk', f: q.f, o: 0, t: q.t, win: true, ch: [[q.t, q.f]] }); s.stat.lost++; pushLog(s, f.name + '에게 ' + D.d[q.t].n + ' 포섭당함', 'bad', q.t); }
+        else { s.owner[q.t] = q.f; s.min[q.t] = 50; s.lostTo = s.lostTo || {}; s.lostTo[q.t] = s.month; if (RP) rpPush(s, { k: 'atk', f: q.f, o: 0, t: q.t, win: true, ch: [[q.t, q.f]] }); s.stat.lost++; pushLog(s, f.name + '에게 ' + D.d[q.t].n + ' 포섭당함', 'bad', q.t); }
       }
       s.foeOp = null;
     }
-    if (s.foeOp || s.month <= C.GRACE + 4 || s.won || rnd(s) > 0.14) return;
+    if (s.foeOp || s.month <= graceOf(s) + 4 || s.won || rnd(s) > 0.14) return;
     var cand = s.f.filter(function (f) { return f.ai && f.alive && !f.puppet && touchesMe(s, f.id) && !(s.f[0].pact && s.f[0].pact[f.id] > s.month) && (f.id === s.rival || (f.hate || 0) >= 30 || inCoal(s, f.id)); });
     if (!cand.length) return;
     var f = pick(s, cand), best = -1, bv = 1e9;
     dongsOf(s, f.id).forEach(function (i) { D.d[i].a.forEach(function (j) { if (s.owner[j] !== 0 || s.f[0].cap === j) return; var v = foeOpDef(s, j) * 100 + D.d[j].base * 0.01; if (v < bv) { bv = v; best = j; } }); });
     if (best < 0) return;
-    s.foeOp = { f: f.id, t: best, at: s.month + 1 };
+    s.foeOp = { f: f.id, t: best, at: s.month + 1 }; f.hitUs = s.month;
     pushLog(s, f.name + '이 ' + D.d[best].n + ' 주민 포섭 중 · 다음 달 · 치안을 올리면 막기 쉬움', 'bad', best);
   }
   function dealX(s, fid) { return traitOf(s, fid).deal || 1; }
-  function pactCost(s, fid) { return Math.round((20 + dongsOf(s, fid).length * 5) * dealX(s, fid) * (hasCard(s, 'diplo') ? 0.6 : 1) * ((s.f[fid].warm || 0) >= 40 ? 0.8 : 1)); }
+  function pactCost(s, fid) { return Math.round((20 + dongsOf(s, fid).length * 5) * dealX(s, fid) * (hasCard(s, 'diplo') ? 0.6 : 1) * ((s.f[fid].warm || 0) >= 40 ? 0.8 : 1) * repDeal(s)); }
   function grudgeText(s, f) { return (f.grudgeWhy === 'scout' ? '회원을 빼 가서 관계가 나빠졌습니다. 만나 주지 않습니다. ' : '최근에 공격해서 만나 주지 않습니다. ') + (f.grudge - s.month) + '달 뒤 다시 오세요.'; }
   function pactCheck(s, fid) {
     var f = s.f[fid];
@@ -1033,6 +1138,7 @@ var Engine = (function () {
     if (s.f[0].pact && s.f[0].pact[fid] > s.month) return { ok: false, why: '이미 협정 중입니다.' };
     if (inCoal(s, fid)) return { ok: false, why: '반동장 연합에 들어가 있어 만나 주지 않습니다.' };
     if (f.grudge > s.month) return { ok: false, why: grudgeText(s, f) };
+    if (repOf(s) < 15) return { ok: false, why: '평판이 바닥이라 아무도 약속을 믿지 않습니다.' };
     if ((f.hate || 0) >= 70) return { ok: false, why: '회장의 원한이 깊어 만나 주지 않습니다. 한동안 건드리지 않으면 풀립니다.' };
     return { ok: true };
   }
@@ -1050,13 +1156,13 @@ var Engine = (function () {
   }
   function breakPact(s, fid) {
     if (s.f[0].pact) delete s.f[0].pact[fid];
-    feel(s, fid, 30, -100);
+    feel(s, fid, 30, -100); addRep(s, -25, '협정 파기');
     dongsOf(s, 0).forEach(function (i) { s.min[i] = Math.max(10, s.min[i] - 10); });
     pushLog(s, J(s.f[fid].name, '과', '와') + '의 협정을 깼습니다. 동네 민심이 떨어졌습니다.', 'bad');
     return { ok: true };
   }
   function power(s, fid) { var e = economy(s, fid); return s.f[fid].troops + e.draft * 4 + e.tax * 5; }
-  function mergeCost(s, fid) { var e = economy(s, fid); return Math.round((e.tax * 8 + (s.f[fid].troops + (s.f[fid].away || 0)) * 0.6 + 60) * dealX(s, fid)); }
+  function mergeCost(s, fid) { var e = economy(s, fid); return Math.round((e.tax * 8 + (s.f[fid].troops + (s.f[fid].away || 0)) * 0.6 + 60) * dealX(s, fid) * repDeal(s)); }
   function mergeCheck(s, fid) {
     var f = s.f[fid];
     if (!f || !f.alive) return { ok: false, why: '사라진 세력입니다.' };
@@ -1584,11 +1690,13 @@ var Engine = (function () {
     return { ok: true };
   }
   // ---- 숙적 작전 ----
-  // 한 달에 같은 세력을 두 번 넘게 치면 다음 달 보복 예고
-  function hitBy(s, o) {
+  // 명분 없는 침공: 평판이 깎이고, 한 달에 같은 세력을 두 번 치면 다음 달 보복 예고
+  function hitBy(s, o, t) {
     var f = s.f[o]; if (!f || !f.ai || f.puppet) return;
+    if (causeOf(s, o, t)) { s.stat.just = (s.stat.just || 0) + 1; return; }
+    addRep(s, -hitCost(s, o, t), '명분 없는 침공'); s.stat.unjust = (s.stat.unjust || 0) + 1;
     if (f.hitM === s.month) f.hitN++; else { f.hitM = s.month; f.hitN = 1; }
-    if (f.hitN === 2 && !f.retal && s.month > C.GRACE && !inCoal(s, o) && (f.retalAt || -99) + 6 <= s.month && f.troops >= Math.max(60, s.f[0].troops * 0.1)) setRetal(s, o, '연달아 맞은');
+    if (f.hitN === 2 && !f.retal && s.month > graceOf(s) && !inCoal(s, o) && (f.retalAt || -99) + 6 <= s.month && f.troops >= Math.max(60, s.f[0].troops * 0.1)) setRetal(s, o, '연달아 맞은');
   }
   function setRetal(s, o, why) {
     var f = s.f[o], wb = weakBorder(s, o);
@@ -1633,7 +1741,7 @@ var Engine = (function () {
   }
   function tickRivalPlan(s) {
     s.rivalPlan = null;
-    if (s.rival < 0 || !s.f[s.rival].alive || s.month <= C.GRACE) return;
+    if (s.rival < 0 || !s.f[s.rival].alive || s.month <= graceOf(s)) return;
     var f = s.f[s.rival];
     if (s.f[0].pact && s.f[0].pact[f.id] > s.month) return;
     if ((s.rivalPlanAt || -9) + 3 > s.month) return;
@@ -1875,7 +1983,7 @@ var Engine = (function () {
       s.offer = null;
     }
     var late = s.rank >= 2 && popShare(s, 0) >= 0.4;   // 승부가 기울면 제안이 잦아짐
-    if (s.offer || s.month <= C.GRACE || (s.offerAt || -9) + (late ? 2 : 6) > s.month) return;
+    if (s.offer || s.month <= graceOf(s) || (s.offerAt || -9) + (late ? 2 : 6) > s.month) return;
     var me = s.f[0], pn = dongsOf(s, 0).length, best = null;
     s.f.forEach(function (f) {
       if (!f.ai || !f.alive || f.puppet || f.offered || (me.pact && me.pact[f.id] > s.month)) return;
@@ -1953,6 +2061,7 @@ var Engine = (function () {
     if (!o.combo) o.combo = {};
     if (!o.stable) o.stable = {}; if (o.exprProj === undefined) o.exprProj = false; if (o.rivalPlan === undefined) o.rivalPlan = null; if (o.awayLate === undefined) o.awayLate = 0;
     o.f.forEach(function (f) { if (f.ai && f.lostAt === undefined) f.lostAt = -9; });
+    if (o.diff === undefined) o.diff = 0; if (o.rep === undefined) o.rep = 50; ['lostTo', 'fresh', 'free'].forEach(function (k) { if (!o[k]) o[k] = {}; }); if (!o.repLog) o.repLog = [];
     if (!o.log) o.log = [];
     if (!o.last) o.last = [];
     o.v = 2;
@@ -2002,7 +2111,7 @@ var Engine = (function () {
   function voteOf(s, i) {
     var o = s.owner[i], p, d = D.d[i];
     if (o === 0) p = 0.35 + 0.55 * s.min[i] / 100;
-    else if (o === -1) p = d.a.some(function (j) { return s.owner[j] === 0; }) ? 0.35 : 0.25;
+    else if (o === -1) p = s.free && s.free[i] !== undefined ? 0.6 : d.a.some(function (j) { return s.owner[j] === 0; }) ? 0.35 : 0.25;
     else if (isPup(s, o)) p = 0.25 + 0.45 * s.f[o].puppet.loyal / 100;
     else p = s.f[0].pact && s.f[0].pact[o] > s.month ? 0.2 : 0.1;
     var cp = s.camp;
@@ -2105,6 +2214,7 @@ var Engine = (function () {
     return [2, 3, 5, 5][Math.max(s.rank, rankNow(s))] + Math.min(10, Math.floor(n / 15)) + (hasCard(s, 'paper') ? 1 : 0) + (LM.length && lmSet(s, 0, 'hub') ? 1 : 0);
   }
   function afterChange(s) {
+    if (s.free) Object.keys(s.free).forEach(function (i) { if (s.owner[i] !== -1) delete s.free[i]; });
     if (s.owner && s.f && s.f[0]) { checkCombos(s); zonesClean(s); lmWatch(s); }
     var r = rankNow(s);
     if (r > s.rank) {
@@ -2119,7 +2229,7 @@ var Engine = (function () {
     }
     s.stat.biggest = Math.max(s.stat.biggest, dongsOf(s, 0).length);
     var sh = popShare(s, 0);
-    if (!s.won && !s.coal && sh >= C.COAL_POP && s.month > 0) coalForm(s);
+    if (!s.won && !s.coal && sh >= coalAt(s) && s.month > 0) coalForm(s);
     if (!s.won && !s.elect && sh >= C.WIN_POP - 0.05 && sh < C.WIN_POP) {
       var ps = {}, top = 0; for (var pi = 0; pi < s.owner.length; pi++) { var po = s.owner[pi]; if (po > 0 && !isPup(s, po)) ps[po] = (ps[po] || 0) + D.d[pi].pop; }
       Object.keys(ps).forEach(function (k) { top = Math.max(top, ps[k] / TOTALPOP); });
@@ -2141,10 +2251,10 @@ var Engine = (function () {
   function aiTurn(s, f) {
     var e = economy(s, f.id), tr = traitOf(s, f.id);
     f.troops += f.away || 0; f.away = 0;
-    var big = e.n <= 12 ? 1 : Math.pow(12 / e.n, 0.45), P = f.puppet;
-    f.money += P ? (e.net - e.trib) * 0.8 * big * tr.money + e.trib : e.net * 0.8 * big * tr.money;
+    var big = e.n <= 12 ? 1 : Math.pow(12 / e.n, 0.45), P = f.puppet, dx = P ? 1 : dif(s).ai;
+    f.money += P ? (e.net - e.trib) * 0.8 * big * tr.money + e.trib : e.net * 0.8 * big * tr.money * (e.net > 0 ? dx : 1);
     if (P && f.money < 0) f.money = 0;
-    f.troops += e.draft * 0.85 * big - f.troops * 0.02;
+    f.troops += e.draft * 0.85 * big * dx - f.troops * 0.02;
     var list = dongsOf(s, f.id);
     if (!list.length) { f.alive = false; return; }
     // 정부 공모에 낼 서류가 있으면 부담금은 남겨 둠
@@ -2170,7 +2280,7 @@ var Engine = (function () {
     f.heat = Math.max(0, (f.heat || 0) - 0.34);
     var touching = !P && list.some(function (i) { return D.d[i].a.some(function (j) { return s.owner[j] === 0; }); });
     if (P) { if (P.stance === 'def' || P.stance === 'dev') tries = 0; else tries = Math.min(2, tries + (P.target > 0 ? 1 : 0)); }
-    var pounce = touching && s.weakAt === s.month - 1 && s.month > C.GRACE && dongsOf(s, 0).length > 5 && f.id === s.rival && !(s.f[0].pact && s.f[0].pact[f.id] > s.month);
+    var pounce = touching && s.weakAt === s.month - 1 && s.month > graceOf(s) && dongsOf(s, 0).length > 5 && f.id === s.rival && !(s.f[0].pact && s.f[0].pact[f.id] > s.month);
     if (pounce) {
       tries += 1;
       var wb = weakBorder(s, f.id);
@@ -2178,12 +2288,12 @@ var Engine = (function () {
       else if (f.id === s.rival) { f.troops += Math.max(0, f.money) * C.RECRUIT; f.money = 0; pushLog(s, J(f.name, '은', '는') + ' 칠 힘이 없어 본거지 문을 걸어 잠그고 인원을 모읍니다.', 'riv'); pounce = false; }
     }
     var me0 = s.f[0], opp = false;
-    if (!pounce && touching && f.id === s.rival && s.month > C.GRACE + 4 && dongsOf(s, 0).length > 10 && (me0.away || 0) > Math.max(30, me0.troops) * 2 && (s.rivalHitAt || -9) + 4 <= s.month && !(me0.pact && me0.pact[f.id] > s.month)) {
+    if (!pounce && touching && f.id === s.rival && s.month > graceOf(s) + 4 && dongsOf(s, 0).length > 10 && (me0.away || 0) > Math.max(30, me0.troops) * 2 && (s.rivalHitAt || -9) + 4 <= s.month && !(me0.pact && me0.pact[f.id] > s.month)) {
       var wb2 = weakBorder(s, f.id);
       if (wb2 && f.troops * 0.8 >= wb2.need * 1.3) { opp = true; s.rivalHitAt = s.month; tries += 1; pushLog(s, J(f.name, '이', '가') + ' 우리 인원이 비어 있는 틈을 노립니다.', 'riv'); }
     }
     var meP = !!(s.f[0].pact && s.f[0].pact[f.id] > s.month);
-    var grudge = touching && !meP && s.month > C.GRACE + 2 && ((f.hate || 0) >= 55 || (f.adv && (f.hate || 0) >= 35));
+    var grudge = touching && !meP && s.month > graceOf(s) + 2 && ((f.hate || 0) >= 55 || (f.adv && (f.hate || 0) >= 35));
     if (grudge && !f.hateSaid) { f.hateSaid = 1; pushLog(s, (f.adv ? f.adv.nm + ' 고문' : f.boss.nm + ' 회장') + '(' + f.name + ')이 우리 이름만 들어도 이를 갑니다. 먼저 노릴 겁니다.', 'riv'); }
     if ((f.hate || 0) < 30) f.hateSaid = 0;
     var war = f.war && f.war.until >= s.month && s.f[f.war.f] && s.f[f.war.f].alive ? f.war.f : -1;
@@ -2237,9 +2347,9 @@ var Engine = (function () {
           if (o > 0 && inCoal(s, f.id) && inCoal(s, o) && o !== war) continue;
           if (P && (o === 0 || isPup(s, o))) continue;
           if (o === 0) {
-            if (s.month <= C.GRACE) continue;
+            if (s.month <= graceOf(s)) continue;
             if (s.f[0].pact && s.f[0].pact[f.id] > s.month) continue;
-            if (!hunt && rnd(s) < ((f.warm || 0) >= 40 ? 0.85 : 0.58)) continue;
+            if (!hunt && rnd(s) < ((f.warm || 0) >= 40 ? Math.max(0.6, dif(s).skip + 0.27) : dif(s).skip)) continue;
             if (war > 0 && !retal) continue;
             if (downOn(s) && rnd(s) < (hunt ? 0.4 : 0.7)) continue;
           }
@@ -2367,7 +2477,7 @@ var Engine = (function () {
     for (var ri = 0; ri < s.owner.length; ri++) { var ro0 = s.owner[ri]; if (ro0 > 0 && !isPup(s, ro0) && s.min[ri] < 30 && s.f[ro0].cap !== ri && rnd(s) < 0.22) { s.owner[ri] = -1; s.min[ri] = 55; if (s.cheap === undefined) s.cheap = {}; s.cheap[ri] = s.month + 6; rpPush(s, { k: 'rebel', t: ri, o: ro0, ch: [[ri, -1]] }); pushLog(s, D.d[ri].n + ' 주민이 ' + s.f[ro0].name + '에서 독립', undefined, ri); if (!dongsOf(s, ro0).length) s.f[ro0].alive = false; } }
     // 재기의 기회: 본거지를 잃었거나 동이 4곳 이하로 줄면 3달 동안 도움 (8달에 한 번)
     var nMe = dongsOf(s, 0).length;
-    if (!s.over && !s.won && s.month > C.GRACE && (s.capLost === s.month || (nMe > 0 && nMe <= 4)) && (s.downAt || -99) + 8 <= s.month) {
+    if (!s.over && !s.won && s.month > graceOf(s) && (s.capLost === s.month || (nMe > 0 && nMe <= 4)) && (s.downAt || -99) + 8 <= s.month) {
       s.down = { until: s.month + 2 }; s.downAt = s.month; s.stat.down = (s.stat.down || 0) + 1;
       pushLog(s, '재기의 기회 · 3달 동안 모집 2배 · 설득 30% 할인 · 공작 성공률↑ · 다른 세력이 덜 노림', 'good');
     }
@@ -2377,9 +2487,11 @@ var Engine = (function () {
     tickVote(s); tickRivalPlan(s); tickGov(s);
     Object.keys(me.pact || {}).forEach(function (fid) {
       if (me.pact[fid] === s.month + 1 && s.f[fid].alive) pushLog(s, J(s.f[fid].name, '과', '와') + '의 협정이 다음 달 끝납니다.');
-      if (me.pact[fid] === s.month && s.f[fid].alive) { feel(s, +fid, 0, 20); pushLog(s, J(s.f[fid].name, '과', '와') + '의 협정을 끝까지 지켰습니다. ' + s.f[fid].boss.nm + ' 회장이 고마워합니다.', 'good'); }
+      if (me.pact[fid] === s.month && s.f[fid].alive) { feel(s, +fid, 0, 20); addRep(s, 6, '협정 준수'); pushLog(s, J(s.f[fid].name, '과', '와') + '의 협정을 끝까지 지켰습니다. ' + s.f[fid].boss.nm + ' 회장이 고마워합니다.', 'good'); }
     });
     s.f.forEach(function (f) { if (f.ai && f.alive) { f.hate = Math.max(0, (f.hate || 0) - 1.5); f.warm = Math.max(0, (f.warm || 0) - 0.5); } });
+    if (repOf(s) < 50) s.rep = Math.min(50, repOf(s) + 1.5); else if (repOf(s) > 50) s.rep = Math.max(50, repOf(s) - 0.5);
+    s.fresh = {};
     counterCamp(s);
     if (!s.over && LM.length) { lmWord(s); lmWarn(s); }
     if (RP) RP.done = true;
@@ -2415,6 +2527,7 @@ var Engine = (function () {
     PLEDGES: PLEDGES, devSide: devSide, moodOf: moodOf, voteOf: voteOf, voteGu: voteGu, campInfo: campInfo, campaign: campaign, choosePledges: choosePledges,
     zoneOf: zoneOf, zoneById: zoneById, zoneMax: zoneMax, zoneCheck: zoneCheck, zoneMake: zoneMake, zoneDissolve: zoneDissolve, zoneAttack: zoneAttack, zoneAttackPreview: zoneAttackPreview, zoneDevelop: zoneDevelop, zoneDevelopPreview: zoneDevelopPreview, zoneTargets: zoneTargets, nameOk: nameOk,
     C: C, setData: setData, setCity: setCity, city: function () { return CITY; }, replay: function () { return RP; }, CARDS: CARDS, hasCard: hasCard, chooseCard: chooseCard, offerCards: offerCards, voteShare: voteShare, inCoal: inCoal, SUR: SUR, GIV: GIV, headOf: headOf, stem: stem, create: create, afterChange: afterChange, preview: preview, needFor: needFor, attack: attack, develop: develop, devCost: devCost,
+    DIFF: DIFF, dif: dif, difOf: difOf, setHard: setHard, atH: atH, HARD: HARD, graceOf: graceOf, coalAt: coalAt, repOf: repOf, repTier: repTier, addRep: addRep, repDeal: repDeal, repTalk: repTalk, causeOf: causeOf, hitCost: hitCost, spoil: spoil, spoilInfo: spoilInfo, SPX: SPX,
     OPS: OPS, opInfo: opInfo, doOp: doOp, opOdds: opOdds, foeOpDef: foeOpDef, downOn: downOn, splitPart: splitPart, surrender: surrender,
     recruit: recruit, persuade: persuade, persuadeCost: persuadeCost, pact: pact, pactCost: pactCost, pactCheck: pactCheck, breakPact: breakPact,
     merge: merge, mergeCost: mergeCost, mergeCheck: mergeCheck, endTurn: endTurn, economy: economy, defense: defense, route: route,

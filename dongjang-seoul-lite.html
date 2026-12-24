@@ -42,8 +42,10 @@ button{cursor:pointer;touch-action:manipulation}
 #cPop{letter-spacing:-.3px}
 
 /* 아래쪽 */
-#bottom{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;pointer-events:none}
-#bottom>*{pointer-events:auto}
+/* 정보창이 길어도 위쪽 예산 칸을 덮지 않게: 남는 높이만큼만 쓰고 안에서 스크롤 */
+#bottom{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;pointer-events:none;max-height:calc(100% - var(--hudH,0px))}
+#bottom>*{pointer-events:auto;flex:none}
+#bottom>#sheet{flex:0 1 auto;min-height:0}
 #sheet{background:var(--sheet);border-top:2px solid var(--ink);max-height:60dvh;overflow:auto;-webkit-overflow-scrolling:touch;
   padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
 #dock{display:flex;align-items:stretch;gap:8px;background:var(--paper);border-top:2px solid var(--ink);
@@ -61,7 +63,7 @@ button{cursor:pointer;touch-action:manipulation}
 #todo span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}#todo span b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#todo span small{font-size:12px;font-weight:400;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}#todo>i{font-style:normal;font-size:18px;line-height:1}#todo .tg{font-style:normal;font-size:11px;font-weight:600;color:#fff;background:#1B4C78;border-radius:3px;padding:1px 4px;vertical-align:1px}#todo .tg.bad{background:var(--stamp)}
 #todo[hidden]{display:none}
 /* 간단 보기 */
-#sheet.peek{max-height:none;overflow:visible;padding-bottom:10px}
+#sheet.peek{max-height:none;padding-bottom:10px}
 .quick{margin-top:6px}.quick .qstat{margin:4px 0 0;font-size:14px;color:var(--mute);line-height:1.4}.quick .qstat b{color:var(--ink)}.quick .qstat.warn{color:var(--stamp-dark)}
 .quick .qstat .good{color:var(--good)}
 .quick .qrow{display:grid;gap:8px;margin-top:10px}.quick .qrow.two{grid-template-columns:1.3fr 1fr}
@@ -71,6 +73,9 @@ button{cursor:pointer;touch-action:manipulation}
 .quick .qlbl{margin:10px 0 0;font-size:12px;color:var(--mute)}
 .qdevs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .qdev{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fff;border:1px solid var(--ink);border-radius:4px;padding:8px 8px;font:inherit;font-size:13px;color:inherit;min-height:56px;text-align:left}
+.qdevs.three{grid-template-columns:repeat(3,1fr);margin-top:4px}.qdev.on{box-shadow:inset 0 0 0 1px var(--ink);background:#F1F4EC}.qdev.arm{background:var(--stamp);color:#fff;border-color:var(--stamp);font-weight:700;justify-content:center}
+.spoil{border:1px solid var(--stamp);border-radius:4px;padding:6px 8px 8px;margin:8px 0;background:#FFFDF6}.spoil .qlbl{margin-top:0}.spoil .qdev em{line-height:1.3}.spoil .qdev .sd{color:var(--stamp-dark)}
+.qstat.cause{margin:4px 0;font-size:13px;color:var(--mute);line-height:1.45}.qstat.cause .good{color:var(--good)}.qstat.cause .warn{color:var(--stamp-dark)}
 .qdev:disabled{opacity:.45}.qdev em{font-style:normal;font-size:11px;letter-spacing:0;color:var(--mute)}.qdev b{font-size:14px}
 .qdev .dd{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:1px}
 #rpBlock{position:fixed;inset:0;z-index:30;background:transparent;cursor:pointer}
@@ -86,7 +91,7 @@ button{cursor:pointer;touch-action:manipulation}
 #legend .lo{display:none;align-items:center;gap:4px}#legend.occ .lo{display:inline-flex}#legend.occ .lr{display:none}
 #legend .sw{display:inline-block;width:12px;height:12px;border-radius:2px;background:#E2E6DA;border:1px solid var(--line)}#legend .sw.own{background:var(--stamp)}#legend .sw.pup{background:#EA998F}
 .pupTop{display:flex;gap:10px;align-items:center;margin:10px 0}.pupTop img{border-radius:50%;flex:none}
-.bar.low u{background:var(--stamp)}
+.bar.low u{background:var(--stamp)}.bar.rep:not(.low) u{background:var(--good)}
 .chips.wrap{flex-wrap:wrap}.chips.wrap .chip{flex:1 1 auto;padding:0 10px}.chip .dot{margin-right:4px}
 .spz{font-style:normal;font-size:12px;color:#fff;background:var(--stamp);border-radius:4px;padding:1px 6px;vertical-align:4px}
 details.rg summary{gap:8px}.rgN{flex:0 0 38%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rgN em{font-style:normal;font-size:11px;color:var(--stamp-dark);font-weight:500;margin-left:2px}
@@ -334,8 +339,8 @@ details.diplo .acts{margin-top:2px}
 #shareText{width:100%;height:84px;margin-top:10px;font-size:14px;border:1px solid var(--line);border-radius:4px;padding:8px;resize:none;background:#fff}
 
 @media (min-width:900px),(orientation:landscape) and (min-width:560px){
-  #bottom{left:auto;top:0;width:var(--col);border-left:2px solid var(--ink);background:var(--paper);justify-content:flex-end}
-  #sheet{flex:1;max-height:none;border-top:0;padding-top:16px}
+  #bottom{max-height:none;left:auto;top:0;width:var(--col);border-left:2px solid var(--ink);background:var(--paper);justify-content:flex-end}
+  #bottom>#sheet{flex:1}#sheet{max-height:none;border-top:0;padding-top:16px}
   #hud{right:var(--col)}
   #pick{position:absolute;right:0;top:0;bottom:0;width:var(--col);max-height:none;border-top:0;border-left:2px solid var(--ink);margin:0}
   #presets{grid-template-columns:1fr 1fr;overflow:visible}
@@ -455,8 +460,7 @@ details.diplo .acts{margin-top:2px}
 var Engine = (function () {
   'use strict';
   var C = {
-    WIN_POP: 0.6, COAL_POP: 0.45, ELECT_WAIT: 3,
-    GRACE: 8,            // 처음 몇 달은 AI가 플레이어를 건드리지 않음
+    WIN_POP: 0.6, ELECT_WAIT: 3,
     COST: [25, 50, 90, 150, 240],
     RECRUIT: 1.2,        // 예산 1억 = 1.2명 (고정가)
     SHARE: 0.2,         // 세력 인원 중 방어에 합류하는 비율
@@ -507,6 +511,62 @@ var Engine = (function () {
     paper: { n: '결재 간소화', e: '한 달 결재 +1건', tag: '행정' },
     intel: { n: '정보망', e: '모든 지역의 안개가 걷힘', tag: '행정' }
   };
+  // 난이도: 숫자는 화면에 그대로 공개함. ai = AI 수입·인원 배율, coal = 반동장 연합이 생기는 우리 인구 몫, skip = AI가 우리 동을 그냥 지나칠 확률,
+  //   grace = 처음 안 건드리는 달, aid = 공동 방위(맞닿은 다른 세력이 방어에 보태는 인원 비율)
+  var DIFF = [
+    { n: '쉬움', ai: 1, coal: 0.45, skip: 0.58, grace: 8, aid: 0 },
+    { n: '보통', ai: 1.25, coal: 0.33, skip: 0.45, grace: 7, aid: 0.15 },
+    { n: '어려움', ai: 1.46, coal: 0.28, skip: 0.38, grace: 6, aid: 0.2 },
+    { n: '지옥', ai: 1.65, coal: 0.24, skip: 0.3, grace: 5, aid: 0.3 }
+  ];
+  function graceOf(s) { return dif(s).grace; }
+  // 같은 배율이라도 지도마다 체감이 크게 달라서(동이 적으면 빈 땅이 빨리 없어짐) 지도별로 자동 봇 승률을 재서 맞춘 값을 씀.
+  //   h = 0 쉬움, 1 보통, 2 어려움, 3 지옥 사이를 잇는 눈금. 0보다 작으면 상대를 더 약하게. tools/calib_diff.js가 구함
+  var HARD = {
+    seoul: [-0.03, 0.75, 1.45, 2.3], busan: [-0.25, 0.3, 0.73, 1.21], daegu: [-0.31, 0.33, 0.83, 1.39], incheon: [-0.4, 0.53, 1.26, 2.07],
+    gwangju: [-0.19, 0.53, 1.1, 1.72], daejeon: [-0.15, 0.34, 0.73, 1.16], ulsan: [-0.81, 0.26, 1.1, 2.03], gyeonggi: [-0.27, 0.67, 1.41, 2.23],
+    gangwon: [-1, -0.18, 0.57, 1.4], chungbuk: [-1, -0.2, 0.54, 1.35], chungnam: [-0.87, -0.16, 0.4, 1.02], jeonbuk: [-0.91, -0.25, 0.27, 0.84],
+    gyeongbuk: [-1, -0.57, 0.25, 1.16], gyeongnam: [-1, -0.5, 0.1, 0.76], jeju: [-0.6, 0.25, 0.91, 1.65], daegyeong: [-0.88, -0.21, 0.32, 0.9],
+    gyeongsang: [-1, -0.11, 0.95, 2.13], jeonnam: [-1, -0.43, 0.31, 1.12], jeolla: [-1, -0.24, 0.52, 1.36], korea: [-1, 0.32, 1.51, 2.82]
+  }, DL = null;
+  function atH(h) {
+    var k = Math.max(0, Math.min(2, Math.floor(h))), t = Math.max(0, Math.min(1, h - k)), a = DIFF[k], b = DIFF[k + 1], m = function (x) { return Math.round((a[x] + (b[x] - a[x]) * t) * 100) / 100; };
+    return { ai: Math.round((m('ai') + Math.min(0, h) * 0.3) * 100) / 100, coal: m('coal'), skip: m('skip'), grace: Math.round(a.grace + (b.grace - a.grace) * t), aid: m('aid') };
+  }
+  function setHard(L) { DL = DIFF.map(function (f, k) { var x = atH(L ? L[k] : k); x.n = f.n; return x; }); }
+  function difOf(k) { return (DL || DIFF)[k] || (DL || DIFF)[0]; }
+  function dif(s) { return difOf(s.diff || 0); }
+  // 평판 0~100 (시작 50): 협정·설득·통합 비용, 연합이 생기는 시점, 공동 방위에 반영
+  function repOf(s) { return s.rep === undefined ? 50 : s.rep; }
+  function repTier(s) { var r = repOf(s); return r >= 75 ? '존경' : r >= 58 ? '신뢰' : r >= 38 ? '보통' : r >= 20 ? '경계' : '악명'; }
+  function addRep(s, v, why) {
+    var a = repOf(s); s.rep = Math.max(0, Math.min(100, a + v));
+    if (!why) return;
+    s.repLog = s.repLog || [];
+    var h = s.repLog[0];
+    if (h && h.m === s.month && h.why === why) h.v += v; else s.repLog.unshift({ m: s.month, v: v, why: why });
+    if (s.repLog.length > 6) s.repLog.length = 6;
+  }
+  function coalAt(s) { return Math.max(0.12, dif(s).coal + (repOf(s) - 50) * 0.0016); }
+  function repDeal(s) { return 1.4 - 0.008 * repOf(s); }
+  function repTalk(s) { return 1.2 - 0.004 * repOf(s); }
+  // 명분: 있으면 침공해도 평판이 안 깎이고 보복도 없음
+  function causeOf(s, o, t) {
+    var f = s.f[o]; if (!f || !f.ai) return '';
+    var L = s.lostTo && t !== undefined && s.lostTo[t];
+    if (L && L >= s.month - 12) return '되찾기';
+    if ((f.hitUs || -99) >= s.month - 6) return '반격';
+    if ((s.rivalPlan && s.rivalPlan.f === o) || (s.foeOp && s.foeOp.f === o) || f.retal) return '선제 방어';
+    if ((f.tookFree || -99) >= s.month - 12) return '자치 동 보호';
+    if (inCoal(s, o)) return '연합 대응';
+    return '';
+  }
+  // 다음 침공으로 깎일 평판
+  function hitCost(s, o, t) {
+    if (o === -1) return s.free && s.free[t] !== undefined ? 8 : 0;
+    var f = s.f[o]; if (!f || !f.ai || f.puppet || causeOf(s, o, t)) return 0;
+    return f.hitM === s.month && f.hitN ? 3 : 2;
+  }
   function isPup(s, o) { return o > 0 && !!(s.f[o] && s.f[o].puppet); }
   function foe(s, o) { return o > 0 && !(s.f[o] && s.f[o].puppet); }
   function hasCard(s, k) { return !!(s.cards && s.cards.indexOf(k) >= 0); }
@@ -619,7 +679,7 @@ var Engine = (function () {
   function waterShuttle(w) { return w === '한강' ? '한강 셔틀버스' : w && w.indexOf('바다') >= 0 ? '연안 셔틀버스' : w ? w + ' 셔틀버스' : '도심 셔틀버스'; }
   // 모드: 광역시(기본) / 도(prov) / 통합(combo) / 전국(nation). 직급·묶음 이름이 바뀜
   function setCity(c) {
-    CITY = c;
+    CITY = c; setHard(HARD[c.id]);
     var m = c.mode || {};
     C.KIND = m.kind || 'metro';
     C.RANKS = m.kind ? [m.kind === 'nation' ? '시장·군수·구청장' : '읍면동장', m.r1, m.r2, m.final] : ['동장', '구청장', c.id === 'seoul' ? '권역장' : '부시장', c.name + '시장'];
@@ -810,7 +870,7 @@ var Engine = (function () {
   }
   function officeOf(n) { var h = headOf(n); return stem(n) + ' ' + (/읍장$/.test(h) ? '읍장실' : /면장$/.test(h) ? '면장실' : /동장$/.test(h) ? '동장실' : /청장$/.test(h) ? '구청' : /군수$/.test(h) ? '군청' : '시청'); }
 
-  function create(data, start, seed) {
+  function create(data, start, seed, diff) {
     if (D !== data) setData(data);
     var n = data.d.length;
     var s = {
@@ -821,7 +881,8 @@ var Engine = (function () {
       stat: { took: 0, lost: 0, sent: 0, home: 0, built: 0, merged: 0, biggest: 0, talked: 0, raid: 0, bridge: 0, guop: 0, events: 0 },
       ev: null, evUsed: [], nextEv: 4 + Math.floor((seed >>> 3) % 3), rival: -1, rivalAt: 0,
       weakAt: -9, gov: { open: null, sites: {}, nextAt: 6, idx: 0 }, abil: abilityOf(data.d[start].type), scoutAt: {}, vote: null, express: -99, rallyAt: -99, stable: {}, exprProj: false, rivalPlan: null, awayLate: 0,
-      cards: [], cardOffer: null, cardQ: 0, cardNext: 6, coal: null, elect: null, camp: null, zones: [], zoneSeq: 0
+      cards: [], cardOffer: null, cardQ: 0, cardNext: 6, coal: null, elect: null, camp: null, zones: [], zoneSeq: 0,
+      diff: DIFF[diff] ? diff : 0, rep: 50, repLog: [], lostTo: {}, fresh: {}, free: {}
     };
     var me = { id: 0, name: officeOf(data.d[start].n), cap: start, money: Math.max(60, Math.round(30 + data.d[start].E * 2)), troops: Math.max(230, Math.round(130 + data.d[start].P * 1.9)), away: 0, ai: false, alive: true, c: 0, pact: {}, grudge: 0 };
     s.f.push(me);
@@ -1074,17 +1135,31 @@ var Engine = (function () {
       tax += aidTax; draft += aidDraft;
     }
     var trib = 0;
-    if (fid === 0) s.f.forEach(function (f) { if (f.puppet && f.alive) trib += tribOf(s, f); });
+    var fr = fid === 0 ? freeTax(s) : 0;
+    if (fid === 0) { trib += fr; s.f.forEach(function (f) { if (f.puppet && f.alive) trib += tribOf(s, f); }); }
     else if (s.f[fid].puppet) trib = -Math.max(0, tax) * s.f[fid].puppet.rate;
-    return { n: list.length, tax: tax, draft: draft, up: up, net: tax - up + trib, trib: trib, decay: s.f[fid].troops * 0.015, full: Object.keys(fm).length, aidTax: aidTax, aidDraft: aidDraft, govIn: govIn, govOut: govOut };
+    return { n: list.length, tax: tax, draft: draft, up: up, net: tax - up + trib, trib: trib, freeIn: fr, decay: s.f[fid].troops * 0.015, full: Object.keys(fm).length, aidTax: aidTax, aidDraft: aidDraft, govIn: govIn, govOut: govOut };
   }
   // 괴뢰국이 우리에게 바치는 월 상납 (그 나라 수입 × 상납률)
+  function freeTax(s) { var v = 0; if (s.free) Object.keys(s.free).forEach(function (i) { if (s.owner[i] === -1) v += D.d[i].tax * SPX.trib; }); return v; }
   function tribOf(s, f) {
     var list = dongsOf(s, f.id), fm = fullMapOf(s, f.id, list), tax = 0;
     list.forEach(function (i) { tax += taxOf(s, i, fm) + govTaxOf(s, i); });
     return Math.max(0, tax) * f.puppet.rate;
   }
-  function defense(s, i) {
+  // 공동 방위: 우리가 칠 때, 연합 세력(평판이 나쁘면 연합 전이라도)이 맞닿은 이웃 동에 인원을 보탬
+  function aidOf(s, i, base) {
+    var o = s.owner[i], A = dif(s).aid; if (!A || !(o > 0) || isPup(s, o)) return null;
+    if (!inCoal(s, o) && repOf(s) >= 30) return null;
+    var seen = {}, by = [], sum = 0;
+    D.d[i].a.forEach(function (j) {
+      var k = s.owner[j]; if (!(k > 0) || k === o || seen[k] || isPup(s, k)) return; seen[k] = 1;
+      var f = s.f[k]; if (!f.alive || (s.f[0].pact && s.f[0].pact[k] > s.month) || (f.war && f.war.until >= s.month) || (inCoal(s, o) && !inCoal(s, k))) return;
+      var v = Math.min(f.troops * A, base * 2); if (v < 1) return; by.push([k, v]); sum += v;
+    });
+    return sum ? { sum: sum, by: by } : null;
+  }
+  function defense(s, i, vsMe) {
     var d = D.d[i], o = s.owner[i];
     var base = (d.lm.length ? LM_DEF : 1) * d.base * (TYPES[d.type].def || 1) * (1 + 0.35 * lv(s, i, 3)) * (0.6 + 0.4 * s.min[i] / 100) * (1 + 0.15 * Math.min(2, nbLv(s, i, 3, 3))) * (1 - 0.05 * lv(s, i, 1));
     var share = 0;
@@ -1099,7 +1174,8 @@ var Engine = (function () {
       var alert = o === 0 && !isCap && s.rivalPlan && s.rivalPlan.t === i;   // 예고된 동은 주민들이 대비해 대기 인원을 더 받음
       share = o === 0 ? Math.min(s.f[o].troops * (isCap ? 0.4 : alert ? 0.3 : 0.24), base * (alert ? 8 : 3)) : Math.min(s.f[o].troops * (isCap ? 0.4 : C.SHARE), base * C.SHARE_CAP);
     }
-    return { base: base, share: share, total: base + share };
+    var aid = vsMe ? aidOf(s, i, base) : null, as = aid ? aid.sum : 0;
+    return { base: base, share: share, aid: as, aidBy: aid ? aid.by : null, total: base + share + as };
   }
 
   // 공격 경로: 땅 / 한강 다리 / 지하철 중 가장 유리한 것
@@ -1132,7 +1208,7 @@ var Engine = (function () {
   function preview(s, t, n) {
     var f = s.f[0];
     var r = route(s, 0, t);
-    var out = { ok: false, reason: '', route: r, def: defense(s, t), pct: 0, atk: 0 };
+    var out = { ok: false, reason: '', route: r, def: defense(s, t, 1), pct: 0, atk: 0 };
     if (s.owner[t] === 0) { out.reason = '우리 동입니다.'; return out; }
     if (!r) { out.reason = '우리 땅과 붙어 있지 않습니다.'; return out; }
     var o = s.owner[t];
@@ -1153,7 +1229,7 @@ var Engine = (function () {
   function needFor(s, t, pct) {
     var r = route(s, 0, t);
     if (!r) return 0;
-    var def = defense(s, t).total;
+    var def = defense(s, t, 1).total;
     var ratio = Math.pow(pct / (1 - pct), 1 / 3);
     return Math.ceil(def * ratio / (1 + r.mult));
   }
@@ -1168,11 +1244,14 @@ var Engine = (function () {
     if (b0) { for (var i = 0; i < s.owner.length; i++) if (s.owner[i] !== b0[i]) ch.push([i, s.owner[i]]); }
     e.ch = e.ch || ch; RP.ev.push(e);
   }
+  function att0(s, fid) { s.f[fid].hitUs = s.month; }
   function resolve(s, fid, t, n, r, plan) {
-    if (fid === 0 && s.owner[t] > 0) hitBy(s, s.owner[t]);
+    if (fid === 0 && s.owner[t] > 0) hitBy(s, s.owner[t], t);
+    if (fid === 0 && s.owner[t] === -1 && s.free && s.free[t] !== undefined) addRep(s, -8, '자치 약속 깸');
+    if (fid > 0 && s.owner[t] === 0) att0(s, fid);
     var b0 = RP && fid > 0 ? s.owner.slice() : null;
     var att = s.f[fid], o = s.owner[t];
-    var def = defense(s, t);
+    var def = defense(s, t, fid === 0);
     var a = n * (1 + r.mult) * (fid > 0 && o === 0 && att.adv ? 1.1 : 1);   // 우리에게 원한 있는 고문이 붙은 세력은 더 독하게 침
     var p = winChance(a, def.total);
     var win = rnd(s) < p;
@@ -1180,6 +1259,7 @@ var Engine = (function () {
     if (win) {
       lost = Math.min(n * 0.92, def.total * (0.34 + rnd(s) * 0.18) * Math.sqrt(def.total / Math.max(a, 1)));
       if (o >= 0) { s.f[o].troops = Math.max(0, s.f[o].troops - def.share * 0.55); }
+      if (def.aidBy) def.aidBy.forEach(function (x) { s.f[x[0]].troops = Math.max(0, s.f[x[0]].troops - x[1] * 0.4); });
       res.lost = Math.round(lost);
       att.troops -= n;
       if (quickOk(s, fid, r)) { att.troops += n - lost; res.quick = 1; s.expQ = (s.expQ || 0) + 1; } else att.away = (att.away || 0) + n - lost;
@@ -1213,6 +1293,9 @@ var Engine = (function () {
   function capture(s, fid, t, res) {
     var o = s.owner[t];
     s.owner[t] = fid;
+    if (o === 0 && fid > 0) { s.lostTo = s.lostTo || {}; s.lostTo[t] = s.month; }
+    if (fid > 0 && s.free && s.free[t] !== undefined) { s.f[fid].tookFree = s.month; delete s.free[t]; }
+    if (fid === 0) { s.fresh = s.fresh || {}; s.fresh[t] = s.month; if (s.free) delete s.free[t]; if (s.lostTo) delete s.lostTo[t]; }
     s.min[t] = 35;
     if (s.settle) delete s.settle[t];   // 공격으로 얻은 동은 낮은 민심이 대신함
     for (var k = 0; k < 4; k++) s.dev[t * 4 + k] = Math.max(0, s.dev[t * 4 + k] - (k === 3 ? 1 : 0));
@@ -1366,7 +1449,33 @@ var Engine = (function () {
     s.f[0].troops += n;
     return { ok: true, n: n };
   }
-  function persuadeCost(s, i) { return Math.round(D.d[i].base * 0.65 * (1 + 0.35 * lv(s, i, 3)) * (hasCard(s, 'talk') ? 0.7 : 1) * (downOn(s) ? 0.7 : 1) * (s.cheap && s.cheap[i] > s.month ? 0.6 : 1) * (1 - lmDisc(s))); }
+  function persuadeCost(s, i) { return Math.round(D.d[i].base * 0.65 * (1 + 0.35 * lv(s, i, 3)) * (hasCard(s, 'talk') ? 0.7 : 1) * (downOn(s) ? 0.7 : 1) * (s.free && s.free[i] !== undefined && s.free[i] + 12 >= s.month ? 0.5 : s.cheap && s.cheap[i] > s.month ? 0.6 : 1) * (1 - lmDisc(s)) * repTalk(s)); }
+  // ---- 점령 뒤 선택: 이번 달 공격으로 얻은 동을 흡수(그대로) · 약탈 · 자치 위임
+  var SPX = { rep: 5, more: 3, free: 4, loot: 4, nb: 4, trib: 0.4 };
+  function spoilList(s, list) { return (list || []).filter(function (i) { return s.owner[i] === 0 && s.f[0].cap !== i && s.fresh && s.fresh[i] === s.month; }); }
+  function lootOf(s, i) { var c = 0; for (var k = 0; k < 4; k++) for (var l = 0; l < lv(s, i, k); l++) c += C.COST[l] * 0.25; return Math.round(D.d[i].tax * SPX.loot + c); }
+  function spoilInfo(s, list) {
+    var l = spoilList(s, list), m = 0, nb = {};
+    l.forEach(function (i) { m += lootOf(s, i); D.d[i].a.forEach(function (j) { if (s.owner[j] === 0 && l.indexOf(j) < 0) nb[j] = 1; }); });
+    return { list: l, n: l.length, loot: m, nb: Object.keys(nb).length, lootRep: SPX.rep + SPX.more * Math.max(0, l.length - 1), freeRep: Math.min(8, SPX.free + 2 * Math.max(0, l.length - 1)), trib: Math.round(l.reduce(function (a, i) { return a + D.d[i].tax * SPX.trib; }, 0)), lootNb: SPX.nb };
+  }
+  function spoil(s, list, kind) {
+    var x = spoilInfo(s, list); if (!x.n) return { err: '이번 달에 공격으로 얻은 동만 고를 수 있습니다.' };
+    x.list.forEach(function (i) { delete s.fresh[i]; });
+    if (kind === 'loot') {
+      s.f[0].money += x.loot; addRep(s, -x.lootRep, '약탈'); s.stat.loot = (s.stat.loot || 0) + x.n;
+      var hit = {};
+      x.list.forEach(function (i) { s.min[i] = 10; for (var k = 0; k < 4; k++) s.dev[i * 4 + k] = Math.max(0, s.dev[i * 4 + k] - 1); D.d[i].a.forEach(function (j) { if (s.owner[j] === 0 && x.list.indexOf(j) < 0 && !hit[j]) { hit[j] = 1; s.min[j] = Math.max(10, s.min[j] - SPX.nb); } }); });
+      pushLog(s, (x.n > 1 ? x.n + '곳' : D.d[x.list[0]].n) + ' 약탈 · 예산 +' + x.loot + '억 · 평판 −' + x.lootRep, 'bad', x.list[0]);
+    } else if (kind === 'free') {
+      s.free = s.free || {};
+      x.list.forEach(function (i) { s.owner[i] = -1; s.min[i] = 90; s.free[i] = s.month; if (s.lmO) LM.forEach(function (o, k) { if (o.i === i) s.lmO[k] = -1; }); if (s.lmNew) s.lmNew = s.lmNew.filter(function (k) { return LM[k].i !== i; }); });
+      addRep(s, x.freeRep, '자치 위임'); s.stat.freed = (s.stat.freed || 0) + x.n;
+      pushLog(s, (x.n > 1 ? x.n + '곳' : D.d[x.list[0]].n) + ' 자치 위임 · 평판 +' + x.freeRep + ' · 매달 상납 +' + x.trib + '억', 'good', x.list[0]);
+    }
+    afterChange(s);
+    return { ok: true, n: x.n, loot: x.loot, kind: kind };
+  }
   function downOn(s) { return !!(s.down && s.down.until >= s.month); }
   function persuade(s, i) {
     if (s.owner[i] !== -1) return { err: '독립 동만 설득할 수 있습니다.' };
@@ -1392,7 +1501,7 @@ var Engine = (function () {
   function opOdds(s, fid, k) {
     var tr = traitOf(s, fid), f = s.f[fid], mine = dongsOf(s, 0), sec = 0, n = mine.length;
     mine.forEach(function (i) { sec += lv(s, i, 3); });
-    var p = OPS[k].p + Math.min(0.2, sec / Math.max(1, n) * 0.08) + (s.month > C.GRACE && n < 5 ? 0.12 : s.month > C.GRACE && n < 10 ? 0.05 : 0) + (tr.spy || 0) - ((f.hate || 0) >= 55 ? 0.1 : 0) - 0.12 * (f.heat || 0) + (downOn(s) ? 0.1 : 0);
+    var p = OPS[k].p + Math.min(0.2, sec / Math.max(1, n) * 0.08) + (s.month > graceOf(s) && n < 5 ? 0.12 : s.month > graceOf(s) && n < 10 ? 0.05 : 0) + (tr.spy || 0) - ((f.hate || 0) >= 55 ? 0.1 : 0) - 0.12 * (f.heat || 0) + (downOn(s) ? 0.1 : 0);
     return Math.max(0.1, Math.min(0.9, p));
   }
   function feudPartner(s, fid) {
@@ -1446,6 +1555,7 @@ var Engine = (function () {
       }
       else { var hit = 0; GUDONGS[r.g].forEach(function (i) { var w = s.owner[i]; if (w > 0 && !isPup(s, w) && s.f[w].cap !== i) { s.min[i] = Math.max(5, s.min[i] - 45); hit++; } }); if (!s.smearAt) s.smearAt = {}; s.smearAt[r.g] = s.month; out.hit = hit; pushLog(s, '여론전 성공 · ' + r.gn + ' 세력 동 ' + hit + '곳 민심 급락', 'good'); }
     } else {
+      addRep(s, -4, '공작 발각');
       if (k === 'feud') { feel(s, r.f, 25, 0); feel(s, r.b, 25, 0); pushLog(s, '이간질 들킴 · ' + f.name + '·' + s.f[r.b].name + '이 우리를 미워합니다', 'bad'); }
       else if (k === 'bribe') { feel(s, r.f, 20, 0); pushLog(s, '포섭 들킴 · ' + r.cost + '억 날림', 'bad', t); setRetal(s, r.f, '포섭 시도'); }
       else if (k === 'split') { feel(s, r.f, 20, 0); f.tightUntil = s.month + 6; pushLog(s, '내분 공작 들킴 · ' + f.name + ' 6달 경계', 'bad'); }
@@ -1464,21 +1574,21 @@ var Engine = (function () {
       var f = s.f[q.f];
       if (s.owner[q.t] === 0 && f.alive && s.f[0].cap !== q.t && !(s.f[0].pact && s.f[0].pact[q.f] > s.month)) {
         if (rnd(s) < foeOpDef(s, q.t)) { pushLog(s, D.d[q.t].n + ' 포섭 시도를 막았습니다 (' + f.name + ')', 'good', q.t); s.stat.foeOpStop = (s.stat.foeOpStop || 0) + 1; }
-        else { s.owner[q.t] = q.f; s.min[q.t] = 50; if (RP) rpPush(s, { k: 'atk', f: q.f, o: 0, t: q.t, win: true, ch: [[q.t, q.f]] }); s.stat.lost++; pushLog(s, f.name + '에게 ' + D.d[q.t].n + ' 포섭당함', 'bad', q.t); }
+        else { s.owner[q.t] = q.f; s.min[q.t] = 50; s.lostTo = s.lostTo || {}; s.lostTo[q.t] = s.month; if (RP) rpPush(s, { k: 'atk', f: q.f, o: 0, t: q.t, win: true, ch: [[q.t, q.f]] }); s.stat.lost++; pushLog(s, f.name + '에게 ' + D.d[q.t].n + ' 포섭당함', 'bad', q.t); }
       }
       s.foeOp = null;
     }
-    if (s.foeOp || s.month <= C.GRACE + 4 || s.won || rnd(s) > 0.14) return;
+    if (s.foeOp || s.month <= graceOf(s) + 4 || s.won || rnd(s) > 0.14) return;
     var cand = s.f.filter(function (f) { return f.ai && f.alive && !f.puppet && touchesMe(s, f.id) && !(s.f[0].pact && s.f[0].pact[f.id] > s.month) && (f.id === s.rival || (f.hate || 0) >= 30 || inCoal(s, f.id)); });
     if (!cand.length) return;
     var f = pick(s, cand), best = -1, bv = 1e9;
     dongsOf(s, f.id).forEach(function (i) { D.d[i].a.forEach(function (j) { if (s.owner[j] !== 0 || s.f[0].cap === j) return; var v = foeOpDef(s, j) * 100 + D.d[j].base * 0.01; if (v < bv) { bv = v; best = j; } }); });
     if (best < 0) return;
-    s.foeOp = { f: f.id, t: best, at: s.month + 1 };
+    s.foeOp = { f: f.id, t: best, at: s.month + 1 }; f.hitUs = s.month;
     pushLog(s, f.name + '이 ' + D.d[best].n + ' 주민 포섭 중 · 다음 달 · 치안을 올리면 막기 쉬움', 'bad', best);
   }
   function dealX(s, fid) { return traitOf(s, fid).deal || 1; }
-  function pactCost(s, fid) { return Math.round((20 + dongsOf(s, fid).length * 5) * dealX(s, fid) * (hasCard(s, 'diplo') ? 0.6 : 1) * ((s.f[fid].warm || 0) >= 40 ? 0.8 : 1)); }
+  function pactCost(s, fid) { return Math.round((20 + dongsOf(s, fid).length * 5) * dealX(s, fid) * (hasCard(s, 'diplo') ? 0.6 : 1) * ((s.f[fid].warm || 0) >= 40 ? 0.8 : 1) * repDeal(s)); }
   function grudgeText(s, f) { return (f.grudgeWhy === 'scout' ? '회원을 빼 가서 관계가 나빠졌습니다. 만나 주지 않습니다. ' : '최근에 공격해서 만나 주지 않습니다. ') + (f.grudge - s.month) + '달 뒤 다시 오세요.'; }
   function pactCheck(s, fid) {
     var f = s.f[fid];
@@ -1486,6 +1596,7 @@ var Engine = (function () {
     if (s.f[0].pact && s.f[0].pact[fid] > s.month) return { ok: false, why: '이미 협정 중입니다.' };
     if (inCoal(s, fid)) return { ok: false, why: '반동장 연합에 들어가 있어 만나 주지 않습니다.' };
     if (f.grudge > s.month) return { ok: false, why: grudgeText(s, f) };
+    if (repOf(s) < 15) return { ok: false, why: '평판이 바닥이라 아무도 약속을 믿지 않습니다.' };
     if ((f.hate || 0) >= 70) return { ok: false, why: '회장의 원한이 깊어 만나 주지 않습니다. 한동안 건드리지 않으면 풀립니다.' };
     return { ok: true };
   }
@@ -1503,13 +1614,13 @@ var Engine = (function () {
   }
   function breakPact(s, fid) {
     if (s.f[0].pact) delete s.f[0].pact[fid];
-    feel(s, fid, 30, -100);
+    feel(s, fid, 30, -100); addRep(s, -25, '협정 파기');
     dongsOf(s, 0).forEach(function (i) { s.min[i] = Math.max(10, s.min[i] - 10); });
     pushLog(s, J(s.f[fid].name, '과', '와') + '의 협정을 깼습니다. 동네 민심이 떨어졌습니다.', 'bad');
     return { ok: true };
   }
   function power(s, fid) { var e = economy(s, fid); return s.f[fid].troops + e.draft * 4 + e.tax * 5; }
-  function mergeCost(s, fid) { var e = economy(s, fid); return Math.round((e.tax * 8 + (s.f[fid].troops + (s.f[fid].away || 0)) * 0.6 + 60) * dealX(s, fid)); }
+  function mergeCost(s, fid) { var e = economy(s, fid); return Math.round((e.tax * 8 + (s.f[fid].troops + (s.f[fid].away || 0)) * 0.6 + 60) * dealX(s, fid) * repDeal(s)); }
   function mergeCheck(s, fid) {
     var f = s.f[fid];
     if (!f || !f.alive) return { ok: false, why: '사라진 세력입니다.' };
@@ -2037,11 +2148,13 @@ var Engine = (function () {
     return { ok: true };
   }
   // ---- 숙적 작전 ----
-  // 한 달에 같은 세력을 두 번 넘게 치면 다음 달 보복 예고
-  function hitBy(s, o) {
+  // 명분 없는 침공: 평판이 깎이고, 한 달에 같은 세력을 두 번 치면 다음 달 보복 예고
+  function hitBy(s, o, t) {
     var f = s.f[o]; if (!f || !f.ai || f.puppet) return;
+    if (causeOf(s, o, t)) { s.stat.just = (s.stat.just || 0) + 1; return; }
+    addRep(s, -hitCost(s, o, t), '명분 없는 침공'); s.stat.unjust = (s.stat.unjust || 0) + 1;
     if (f.hitM === s.month) f.hitN++; else { f.hitM = s.month; f.hitN = 1; }
-    if (f.hitN === 2 && !f.retal && s.month > C.GRACE && !inCoal(s, o) && (f.retalAt || -99) + 6 <= s.month && f.troops >= Math.max(60, s.f[0].troops * 0.1)) setRetal(s, o, '연달아 맞은');
+    if (f.hitN === 2 && !f.retal && s.month > graceOf(s) && !inCoal(s, o) && (f.retalAt || -99) + 6 <= s.month && f.troops >= Math.max(60, s.f[0].troops * 0.1)) setRetal(s, o, '연달아 맞은');
   }
   function setRetal(s, o, why) {
     var f = s.f[o], wb = weakBorder(s, o);
@@ -2086,7 +2199,7 @@ var Engine = (function () {
   }
   function tickRivalPlan(s) {
     s.rivalPlan = null;
-    if (s.rival < 0 || !s.f[s.rival].alive || s.month <= C.GRACE) return;
+    if (s.rival < 0 || !s.f[s.rival].alive || s.month <= graceOf(s)) return;
     var f = s.f[s.rival];
     if (s.f[0].pact && s.f[0].pact[f.id] > s.month) return;
     if ((s.rivalPlanAt || -9) + 3 > s.month) return;
@@ -2328,7 +2441,7 @@ var Engine = (function () {
       s.offer = null;
     }
     var late = s.rank >= 2 && popShare(s, 0) >= 0.4;   // 승부가 기울면 제안이 잦아짐
-    if (s.offer || s.month <= C.GRACE || (s.offerAt || -9) + (late ? 2 : 6) > s.month) return;
+    if (s.offer || s.month <= graceOf(s) || (s.offerAt || -9) + (late ? 2 : 6) > s.month) return;
     var me = s.f[0], pn = dongsOf(s, 0).length, best = null;
     s.f.forEach(function (f) {
       if (!f.ai || !f.alive || f.puppet || f.offered || (me.pact && me.pact[f.id] > s.month)) return;
@@ -2406,6 +2519,7 @@ var Engine = (function () {
     if (!o.combo) o.combo = {};
     if (!o.stable) o.stable = {}; if (o.exprProj === undefined) o.exprProj = false; if (o.rivalPlan === undefined) o.rivalPlan = null; if (o.awayLate === undefined) o.awayLate = 0;
     o.f.forEach(function (f) { if (f.ai && f.lostAt === undefined) f.lostAt = -9; });
+    if (o.diff === undefined) o.diff = 0; if (o.rep === undefined) o.rep = 50; ['lostTo', 'fresh', 'free'].forEach(function (k) { if (!o[k]) o[k] = {}; }); if (!o.repLog) o.repLog = [];
     if (!o.log) o.log = [];
     if (!o.last) o.last = [];
     o.v = 2;
@@ -2455,7 +2569,7 @@ var Engine = (function () {
   function voteOf(s, i) {
     var o = s.owner[i], p, d = D.d[i];
     if (o === 0) p = 0.35 + 0.55 * s.min[i] / 100;
-    else if (o === -1) p = d.a.some(function (j) { return s.owner[j] === 0; }) ? 0.35 : 0.25;
+    else if (o === -1) p = s.free && s.free[i] !== undefined ? 0.6 : d.a.some(function (j) { return s.owner[j] === 0; }) ? 0.35 : 0.25;
     else if (isPup(s, o)) p = 0.25 + 0.45 * s.f[o].puppet.loyal / 100;
     else p = s.f[0].pact && s.f[0].pact[o] > s.month ? 0.2 : 0.1;
     var cp = s.camp;
@@ -2558,6 +2672,7 @@ var Engine = (function () {
     return [2, 3, 5, 5][Math.max(s.rank, rankNow(s))] + Math.min(10, Math.floor(n / 15)) + (hasCard(s, 'paper') ? 1 : 0) + (LM.length && lmSet(s, 0, 'hub') ? 1 : 0);
   }
   function afterChange(s) {
+    if (s.free) Object.keys(s.free).forEach(function (i) { if (s.owner[i] !== -1) delete s.free[i]; });
     if (s.owner && s.f && s.f[0]) { checkCombos(s); zonesClean(s); lmWatch(s); }
     var r = rankNow(s);
     if (r > s.rank) {
@@ -2572,7 +2687,7 @@ var Engine = (function () {
     }
     s.stat.biggest = Math.max(s.stat.biggest, dongsOf(s, 0).length);
     var sh = popShare(s, 0);
-    if (!s.won && !s.coal && sh >= C.COAL_POP && s.month > 0) coalForm(s);
+    if (!s.won && !s.coal && sh >= coalAt(s) && s.month > 0) coalForm(s);
     if (!s.won && !s.elect && sh >= C.WIN_POP - 0.05 && sh < C.WIN_POP) {
       var ps = {}, top = 0; for (var pi = 0; pi < s.owner.length; pi++) { var po = s.owner[pi]; if (po > 0 && !isPup(s, po)) ps[po] = (ps[po] || 0) + D.d[pi].pop; }
       Object.keys(ps).forEach(function (k) { top = Math.max(top, ps[k] / TOTALPOP); });
@@ -2594,10 +2709,10 @@ var Engine = (function () {
   function aiTurn(s, f) {
     var e = economy(s, f.id), tr = traitOf(s, f.id);
     f.troops += f.away || 0; f.away = 0;
-    var big = e.n <= 12 ? 1 : Math.pow(12 / e.n, 0.45), P = f.puppet;
-    f.money += P ? (e.net - e.trib) * 0.8 * big * tr.money + e.trib : e.net * 0.8 * big * tr.money;
+    var big = e.n <= 12 ? 1 : Math.pow(12 / e.n, 0.45), P = f.puppet, dx = P ? 1 : dif(s).ai;
+    f.money += P ? (e.net - e.trib) * 0.8 * big * tr.money + e.trib : e.net * 0.8 * big * tr.money * (e.net > 0 ? dx : 1);
     if (P && f.money < 0) f.money = 0;
-    f.troops += e.draft * 0.85 * big - f.troops * 0.02;
+    f.troops += e.draft * 0.85 * big * dx - f.troops * 0.02;
     var list = dongsOf(s, f.id);
     if (!list.length) { f.alive = false; return; }
     // 정부 공모에 낼 서류가 있으면 부담금은 남겨 둠
@@ -2623,7 +2738,7 @@ var Engine = (function () {
     f.heat = Math.max(0, (f.heat || 0) - 0.34);
     var touching = !P && list.some(function (i) { return D.d[i].a.some(function (j) { return s.owner[j] === 0; }); });
     if (P) { if (P.stance === 'def' || P.stance === 'dev') tries = 0; else tries = Math.min(2, tries + (P.target > 0 ? 1 : 0)); }
-    var pounce = touching && s.weakAt === s.month - 1 && s.month > C.GRACE && dongsOf(s, 0).length > 5 && f.id === s.rival && !(s.f[0].pact && s.f[0].pact[f.id] > s.month);
+    var pounce = touching && s.weakAt === s.month - 1 && s.month > graceOf(s) && dongsOf(s, 0).length > 5 && f.id === s.rival && !(s.f[0].pact && s.f[0].pact[f.id] > s.month);
     if (pounce) {
       tries += 1;
       var wb = weakBorder(s, f.id);
@@ -2631,12 +2746,12 @@ var Engine = (function () {
       else if (f.id === s.rival) { f.troops += Math.max(0, f.money) * C.RECRUIT; f.money = 0; pushLog(s, J(f.name, '은', '는') + ' 칠 힘이 없어 본거지 문을 걸어 잠그고 인원을 모읍니다.', 'riv'); pounce = false; }
     }
     var me0 = s.f[0], opp = false;
-    if (!pounce && touching && f.id === s.rival && s.month > C.GRACE + 4 && dongsOf(s, 0).length > 10 && (me0.away || 0) > Math.max(30, me0.troops) * 2 && (s.rivalHitAt || -9) + 4 <= s.month && !(me0.pact && me0.pact[f.id] > s.month)) {
+    if (!pounce && touching && f.id === s.rival && s.month > graceOf(s) + 4 && dongsOf(s, 0).length > 10 && (me0.away || 0) > Math.max(30, me0.troops) * 2 && (s.rivalHitAt || -9) + 4 <= s.month && !(me0.pact && me0.pact[f.id] > s.month)) {
       var wb2 = weakBorder(s, f.id);
       if (wb2 && f.troops * 0.8 >= wb2.need * 1.3) { opp = true; s.rivalHitAt = s.month; tries += 1; pushLog(s, J(f.name, '이', '가') + ' 우리 인원이 비어 있는 틈을 노립니다.', 'riv'); }
     }
     var meP = !!(s.f[0].pact && s.f[0].pact[f.id] > s.month);
-    var grudge = touching && !meP && s.month > C.GRACE + 2 && ((f.hate || 0) >= 55 || (f.adv && (f.hate || 0) >= 35));
+    var grudge = touching && !meP && s.month > graceOf(s) + 2 && ((f.hate || 0) >= 55 || (f.adv && (f.hate || 0) >= 35));
     if (grudge && !f.hateSaid) { f.hateSaid = 1; pushLog(s, (f.adv ? f.adv.nm + ' 고문' : f.boss.nm + ' 회장') + '(' + f.name + ')이 우리 이름만 들어도 이를 갑니다. 먼저 노릴 겁니다.', 'riv'); }
     if ((f.hate || 0) < 30) f.hateSaid = 0;
     var war = f.war && f.war.until >= s.month && s.f[f.war.f] && s.f[f.war.f].alive ? f.war.f : -1;
@@ -2690,9 +2805,9 @@ var Engine = (function () {
           if (o > 0 && inCoal(s, f.id) && inCoal(s, o) && o !== war) continue;
           if (P && (o === 0 || isPup(s, o))) continue;
           if (o === 0) {
-            if (s.month <= C.GRACE) continue;
+            if (s.month <= graceOf(s)) continue;
             if (s.f[0].pact && s.f[0].pact[f.id] > s.month) continue;
-            if (!hunt && rnd(s) < ((f.warm || 0) >= 40 ? 0.85 : 0.58)) continue;
+            if (!hunt && rnd(s) < ((f.warm || 0) >= 40 ? Math.max(0.6, dif(s).skip + 0.27) : dif(s).skip)) continue;
             if (war > 0 && !retal) continue;
             if (downOn(s) && rnd(s) < (hunt ? 0.4 : 0.7)) continue;
           }
@@ -2820,7 +2935,7 @@ var Engine = (function () {
     for (var ri = 0; ri < s.owner.length; ri++) { var ro0 = s.owner[ri]; if (ro0 > 0 && !isPup(s, ro0) && s.min[ri] < 30 && s.f[ro0].cap !== ri && rnd(s) < 0.22) { s.owner[ri] = -1; s.min[ri] = 55; if (s.cheap === undefined) s.cheap = {}; s.cheap[ri] = s.month + 6; rpPush(s, { k: 'rebel', t: ri, o: ro0, ch: [[ri, -1]] }); pushLog(s, D.d[ri].n + ' 주민이 ' + s.f[ro0].name + '에서 독립', undefined, ri); if (!dongsOf(s, ro0).length) s.f[ro0].alive = false; } }
     // 재기의 기회: 본거지를 잃었거나 동이 4곳 이하로 줄면 3달 동안 도움 (8달에 한 번)
     var nMe = dongsOf(s, 0).length;
-    if (!s.over && !s.won && s.month > C.GRACE && (s.capLost === s.month || (nMe > 0 && nMe <= 4)) && (s.downAt || -99) + 8 <= s.month) {
+    if (!s.over && !s.won && s.month > graceOf(s) && (s.capLost === s.month || (nMe > 0 && nMe <= 4)) && (s.downAt || -99) + 8 <= s.month) {
       s.down = { until: s.month + 2 }; s.downAt = s.month; s.stat.down = (s.stat.down || 0) + 1;
       pushLog(s, '재기의 기회 · 3달 동안 모집 2배 · 설득 30% 할인 · 공작 성공률↑ · 다른 세력이 덜 노림', 'good');
     }
@@ -2830,9 +2945,11 @@ var Engine = (function () {
     tickVote(s); tickRivalPlan(s); tickGov(s);
     Object.keys(me.pact || {}).forEach(function (fid) {
       if (me.pact[fid] === s.month + 1 && s.f[fid].alive) pushLog(s, J(s.f[fid].name, '과', '와') + '의 협정이 다음 달 끝납니다.');
-      if (me.pact[fid] === s.month && s.f[fid].alive) { feel(s, +fid, 0, 20); pushLog(s, J(s.f[fid].name, '과', '와') + '의 협정을 끝까지 지켰습니다. ' + s.f[fid].boss.nm + ' 회장이 고마워합니다.', 'good'); }
+      if (me.pact[fid] === s.month && s.f[fid].alive) { feel(s, +fid, 0, 20); addRep(s, 6, '협정 준수'); pushLog(s, J(s.f[fid].name, '과', '와') + '의 협정을 끝까지 지켰습니다. ' + s.f[fid].boss.nm + ' 회장이 고마워합니다.', 'good'); }
     });
     s.f.forEach(function (f) { if (f.ai && f.alive) { f.hate = Math.max(0, (f.hate || 0) - 1.5); f.warm = Math.max(0, (f.warm || 0) - 0.5); } });
+    if (repOf(s) < 50) s.rep = Math.min(50, repOf(s) + 1.5); else if (repOf(s) > 50) s.rep = Math.max(50, repOf(s) - 0.5);
+    s.fresh = {};
     counterCamp(s);
     if (!s.over && LM.length) { lmWord(s); lmWarn(s); }
     if (RP) RP.done = true;
@@ -2868,6 +2985,7 @@ var Engine = (function () {
     PLEDGES: PLEDGES, devSide: devSide, moodOf: moodOf, voteOf: voteOf, voteGu: voteGu, campInfo: campInfo, campaign: campaign, choosePledges: choosePledges,
     zoneOf: zoneOf, zoneById: zoneById, zoneMax: zoneMax, zoneCheck: zoneCheck, zoneMake: zoneMake, zoneDissolve: zoneDissolve, zoneAttack: zoneAttack, zoneAttackPreview: zoneAttackPreview, zoneDevelop: zoneDevelop, zoneDevelopPreview: zoneDevelopPreview, zoneTargets: zoneTargets, nameOk: nameOk,
     C: C, setData: setData, setCity: setCity, city: function () { return CITY; }, replay: function () { return RP; }, CARDS: CARDS, hasCard: hasCard, chooseCard: chooseCard, offerCards: offerCards, voteShare: voteShare, inCoal: inCoal, SUR: SUR, GIV: GIV, headOf: headOf, stem: stem, create: create, afterChange: afterChange, preview: preview, needFor: needFor, attack: attack, develop: develop, devCost: devCost,
+    DIFF: DIFF, dif: dif, difOf: difOf, setHard: setHard, atH: atH, HARD: HARD, graceOf: graceOf, coalAt: coalAt, repOf: repOf, repTier: repTier, addRep: addRep, repDeal: repDeal, repTalk: repTalk, causeOf: causeOf, hitCost: hitCost, spoil: spoil, spoilInfo: spoilInfo, SPX: SPX,
     OPS: OPS, opInfo: opInfo, doOp: doOp, opOdds: opOdds, foeOpDef: foeOpDef, downOn: downOn, splitPart: splitPart, surrender: surrender,
     recruit: recruit, persuade: persuade, persuadeCost: persuadeCost, pact: pact, pactCost: pactCost, pactCheck: pactCheck, breakPact: breakPact,
     merge: merge, mergeCost: mergeCost, mergeCheck: mergeCheck, endTurn: endTurn, economy: economy, defense: defense, route: route,
@@ -3018,7 +3136,24 @@ if (typeof module !== 'undefined') module.exports = Engine;
     return '<p class="qlbl">대표 능력 · 깬 유형만 고를 수 있음</p><div class="chips" id="abilPick">' + keys.map(function (k) { return '<button type="button" class="chip' + (k === pickAbil ? ' on' : '') + '" data-ab="' + k + '">' + esc(E.ABIL[k].n) + (k === own ? ' (기본)' : '') + '</button>'; }).join('') + '</div>';
   }
   function titleOf(n) { return n >= 20 ? '전설의 동장' : n >= 10 ? '모두가 아는 이름' : n >= 5 ? GRP + ' 실력자' : n >= 3 ? '동네 해결사' : n >= 1 ? '신참 동장' : ''; }
-  function saveBest(i, m) { try { var b = bests(); if (!b[i] || m < b[i]) { b[i] = m; localStorage.setItem(BEST_KEY, JSON.stringify(b)); } } catch (e) {} }
+  function saveBest(i, m, df) {
+    try { var b = bests(); if (!b[i] || m < b[i]) { b[i] = m; localStorage.setItem(BEST_KEY, JSON.stringify(b)); } } catch (e) {}
+    try { var k = BEST_KEY + '-d' + df, c = bestsD(df); if (!c[i] || m < c[i]) { c[i] = m; localStorage.setItem(k, JSON.stringify(c)); } } catch (e) {}
+  }
+  // 난이도별 기록. 난이도가 생기기 전 기록은 처음 한 번 쉬움으로 옮겨 적음
+  function bestsD(df) { try { return JSON.parse(localStorage.getItem(BEST_KEY + '-d' + df)) || {}; } catch (e) { return {}; } }
+  (function () { try { var o = localStorage.getItem(BEST_KEY), has = E.DIFF.some(function (f, k) { return localStorage.getItem(BEST_KEY + '-d' + k) !== null; }); if (o && !has) localStorage.setItem(BEST_KEY + '-d0', o); } catch (e) {} })();
+  var DIFF_KEY = 'dongjang-diff';
+  function diffPref() { try { var v = localStorage.getItem(DIFF_KEY); if (v !== null && E.DIFF[+v]) return +v; } catch (e) {} return 1; }
+  function setDiffPref(v) { try { localStorage.setItem(DIFF_KEY, v); } catch (e) {} DPREF = v; }
+  var DPREF = diffPref();
+  function diffText(k) {
+    var f = E.difOf(k);
+    return '상대 수입·인원 ' + (f.ai === 1 ? '그대로' : '×' + f.ai) + ' · 처음 ' + f.grace + '달은 우리 동을 안 침 · 인구 ' + Math.round(f.coal * 100) + '%에서 반동장 연합' + (f.aid ? ' · 연합이나 나쁜 평판엔 옆 세력이 인원 ' + Math.round(f.aid * 100) + '%로 방어 지원' : '');
+  }
+  function diffPickHTML() {
+    return '<p class="qlbl">난이도</p><div class="chips" id="diffPick" role="group" aria-label="난이도">' + E.DIFF.map(function (f, k) { return '<button type="button" class="chip' + (k === DPREF ? ' on' : '') + '" data-d="' + k + '" aria-pressed="' + (k === DPREF) + '">' + f.n + '</button>'; }).join('') + '</div><p class="why num" id="diffWhy">' + diffText(DPREF) + ' <span class="mute">(지도마다 맞춘 값)</span></p>';
+  }
   function loadSave() {
     var keys = [SAVE_KEY, SAVE_KEY + '-prev'];
     for (var i = 0; i < keys.length; i++) { try { var t = localStorage.getItem(keys[i]); if (t) { var o = E.migrate(JSON.parse(t)); if (o) return o; } } catch (e) {} }
@@ -3704,11 +3839,11 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var d = D[i], T = E.TYPES[d.type], nb = d.a.map(function (j) { return D[j].base; });
     var avg = nb.reduce(function (a, b) { return a + b; }, 0) / nb.length;
     var r = (d.tax * (T.tax || 1) * 1.2 + d.draft * (T.draft || 1)) / (avg / 4);
-    return r > 1 ? '쉬움' : r > 0.6 ? '보통' : '어려움';
+    return r > 1 ? '좋은 자리' : r > 0.6 ? '무난한 자리' : '험한 자리';
   }
   function reasonOf(i) {
     var d = D[i], T = E.TYPES[d.type], tax = d.tax * (T.tax || 1), dr = d.draft * (T.draft || 1), r = difficulty(i);
-    if (r === '어려움' && tax < 12) return '돈도 사람도 적어 초반이 어렵습니다. 지원금으로 버티며 한 동씩 키우세요.';
+    if (r === '험한 자리' && tax < 12) return '돈도 사람도 적어 초반이 어렵습니다. 지원금으로 버티며 한 동씩 키우세요.';
     if (tax > 30 && dr < 10) return '돈은 많고 사람은 적음 · 모집하거나 설득으로 넓히기';
     if (dr > 18 && tax < 25) return '사람이 많습니다. 공격으로 넓히기 좋습니다.';
     if (tax > 28) return '돈과 사람이 고르게 들어옵니다. 처음 하는 사람에게 좋습니다.';
@@ -3750,16 +3885,16 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var html = '<div id="cities">' + CITY_GROUPS.map(function (g) { return '<div class="cityRow"><small>' + g[0] + '</small>' + g[1].map(function (c) { return '<button type="button" class="chip city' + (c[0] === CITY_ID ? ' on' : '') + '" data-c="' + c[0] + '"' + (c[0] === CITY_ID ? ' aria-pressed="true"' : '') + '>' + c[1] + (hasSave(c[0]) && c[0] !== CITY_ID ? ' ·' : '') + '</button>'; }).join('') + '</div>'; }).join('') + '</div>';
     if (sv && !sv.over && !sv.won) html += '<button class="btn red" id="resume" type="button" style="width:100%;margin-bottom:10px">이어 하기 · ' + esc(D[sv.start].n) + ' 출신, ' + dateOf(sv.month) + '</button>';
     var dp = dailyPick(), dr = dailyRec()[dp.k]; BESTC = bests();
-    html += '<button class="btn" id="dailyBtn" type="button" style="width:100%;margin-bottom:8px">오늘의 도전 · ' + esc(D[dp.i].n) + '<small>모두 같은 시작·같은 판 · ' + (dr ? (dr.won ? '내 기록 ' + dr.m + '달' : '도전함 · 아직 못 깸') : '오늘 아직 안 함') + '</small></button>';
+    html += '<button class="btn" id="dailyBtn" type="button" style="width:100%;margin-bottom:8px">오늘의 도전 · ' + esc(D[dp.i].n) + '<small>모두 같은 시작·같은 판 · 난이도 ' + E.DIFF[1].n + ' · ' + (dr ? (dr.won ? '내 기록 ' + dr.m + '달' : '도전함 · 아직 못 깸') : '오늘 아직 안 함') + '</small></button>';
     var clr = Object.keys(BESTC).filter(function (k) { return D[k]; }), gus = {}; clr.forEach(function (k) { gus[D[k].g] = 1; });
-    if (clr.length) html += '<p class="why num" id="dex">도감 · 클리어 ' + clr.length + '곳 · ' + GRP + ' ' + Object.keys(gus).length + '/' + GU.length + ' · 칭호 <b>' + titleOf(clr.length) + '</b> · 지도의 노란 동</p>';
+    if (clr.length) html += '<p class="why num" id="dex">도감 · 클리어 ' + clr.length + '곳 · ' + GRP + ' ' + Object.keys(gus).length + '/' + GU.length + ' · 칭호 <b>' + titleOf(clr.length) + '</b> · 지도의 노란 동' + E.DIFF.map(function (f, k) { var n = k > 1 ? Object.keys(bestsD(k)).length : 0; return n ? ' · ' + f.n + ' ' + n + '곳' : ''; }).join('') + '</p>';
     html += '<input id="q" type="search" autocomplete="off" aria-label="동 이름 검색" placeholder="우리 동네 검색, 또는 지도에서 누르기" value="' + esc(q) + '"><div id="results"></div>';
     html += '<div id="presets">' + PRESETS.map(function (p) {
       var i = idOf(p[0], p[1]);
       return '<button type="button" data-i="' + i + '"' + (i === pickSel ? ' class="on"' : '') + '>' + p[1] + ' · ' + p[2] + '<small>' + difficulty(i) + ' · ' + p[3] + '</small></button>';
     }).join('') + '</div>';
     if (d) {
-      html += '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"><div class="head"><div><h2>' + esc(d.n) + '<span class="diff">' + difficulty(pickSel) + '</span></h2><p>' + GU[d.g].n + ' · ' + GU[d.g].r + '</p></div></div><p class="why">' + reasonOf(pickSel) + (bests()[pickSel] ? ' 이 동 최고 기록은 ' + bests()[pickSel] + '개월입니다.' : '') + '</p>' + abilPickHTML(d) + '<div class="acts"><button class="btn red" id="begin" type="button">' + esc(hd(d.n)) + '으로 시작</button></div>' + typeHTML(d) + abilHTML(d.type, true) + gaugeHTML(d) + factsHTML(d) + '</div>';
+      html += '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)"><div class="head"><div><h2>' + esc(d.n) + '<span class="diff">' + difficulty(pickSel) + '</span></h2><p>' + GU[d.g].n + ' · ' + GU[d.g].r + '</p></div></div><p class="why">' + reasonOf(pickSel) + (bestsD(DPREF)[pickSel] ? ' ' + E.DIFF[DPREF].n + ' 최고 기록은 ' + bestsD(DPREF)[pickSel] + '개월입니다.' : '') + '</p>' + abilPickHTML(d) + diffPickHTML() + '<div class="acts"><button class="btn red" id="begin" type="button">' + esc(hd(d.n)) + '으로 시작</button></div>' + typeHTML(d) + abilHTML(d.type, true) + gaugeHTML(d) + factsHTML(d) + '</div>';
     }
     html += '<p class="why">점수와 유형은 ' + (SEOUL ? '2023~2024년' : '2026년') + ' 통계로 계산한 게임용 값입니다. <button id="randBtn" class="linkish" type="button">아무 동이나 고르기</button> · <button id="importBtn" class="linkish" type="button">저장 코드 불러오기</button></p>';
     $('pick').innerHTML = tx(html);
@@ -3771,8 +3906,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
     Array.prototype.forEach.call($('presets').children, function (b) { b.addEventListener('click', function () { choosePick(+b.dataset.i); }); });
     if ($('begin')) $('begin').addEventListener('click', function () { var ab = pickAbil; beginGame(pickSel); if (ab && ab !== S.abil && abilUnlocked()[ab]) { S.abil = ab; save(); sync(); } });
     Array.prototype.forEach.call(document.querySelectorAll('#abilPick .chip'), function (b) { b.addEventListener('click', function () { pickAbil = b.dataset.ab; renderPick(); }); });
+    Array.prototype.forEach.call(document.querySelectorAll('#diffPick .chip'), function (b) { b.addEventListener('click', function () { setDiffPref(+b.dataset.d); renderPick(); }); });
     if ($('resume')) $('resume').addEventListener('click', function () { resumeGame(sv); });
-    bind('dailyBtn', function () { var dp2 = dailyPick(); beginGame(dp2.i, dp2.seed); S.daily = dp2.k; save(); setNews('오늘의 도전 · ' + D[dp2.i].n + ' · 모두 같은 판'); });
+    bind('dailyBtn', function () { var dp2 = dailyPick(); beginGame(dp2.i, dp2.seed, 1); S.daily = dp2.k; save(); setNews('오늘의 도전 · ' + D[dp2.i].n + ' · 모두 같은 판'); });
     if (q) searchList(q);
   }
   function searchList(q) {
@@ -3797,9 +3933,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
 
   // ---- 게임 시작 ----
-  function beginGame(i, seed) {
+  function beginGame(i, seed, df) {
     clearSave();
-    S = E.create(DATA, i, seed !== undefined ? seed : (Date.now() & 0x7fffffff));
+    S = E.create(DATA, i, seed !== undefined ? seed : (Date.now() & 0x7fffffff), df !== undefined ? df : DPREF);
     S.city = CITY_ID;
     enterGame();
     setNews('첫 목표: 분홍색 동을 눌러 옆 동네를 차지하세요.');
@@ -4292,7 +4428,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     return src + '에서 지하철 기습' + tail;
   }
   function defWarn(left) {
-    if (S.month < E.C.GRACE - 1) return '';
+    if (S.month < E.graceOf(S) - 1) return '';
     var capI = S.f[0].cap, pact = S.f[0].pact || {}, cur = E.defense(S, capI), base = cur.base, def = base + Math.min(Math.max(0, left) * 0.24, base * 3), worst = null;
     D[capI].a.forEach(function (j) { var o = S.owner[j]; if (o > 0 && !(pact[o] > S.month) && (!worst || S.f[o].troops > worst.troops)) worst = S.f[o]; });
     if (!worst || worst.troops * 0.8 < def * 1.25) return '';
@@ -4300,7 +4436,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
   }
   function emptyWarn(left) {
     var r = S.rival, me = S.f[0];
-    if (r < 0 || !S.f[r].alive || S.month <= E.C.GRACE + 4 || E.dongsOf(S, 0).length <= 10 || (me.pact && me.pact[r] > S.month)) return '';
+    if (r < 0 || !S.f[r].alive || S.month <= E.graceOf(S) + 4 || E.dongsOf(S, 0).length <= 10 || (me.pact && me.pact[r] > S.month)) return '';
     if ((me.away || 0) + sendN <= Math.max(30, left) * 2) return '';
     if (!E.dongsOf(S, r).some(function (i) { return D[i].a.some(function (j) { return S.owner[j] === 0; }); })) return '';
     return '<br><b class="warn">보내고 나면 나가 있는 인원이 남은 인원의 두 배가 넘습니다. ' + esc(E.J(S.f[r].name, '이', '가')) + ' 빈집을 노릴 수 있습니다.</b>';
@@ -4323,6 +4459,42 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var d = D[i], T = E.TYPES[d.type], roles = E.roleOf(i);
     return '<details class="more"><summary>실제 동네 통계 보기</summary><p class="why"><b>' + T.n + '</b> ' + T.t + (roles.length ? '<br>동네 조합 역할: ' + roles.join('·') : '') + '</p>' + (extra || '') + gaugeHTML(d) + factsHTML(d) + srcLine(d) + '</details>';
   }
+  // 치기 전에 알려 줄 것: 명분(또는 깎일 평판)과 옆 세력의 방어 지원
+  function causeHTML(t, df) {
+    var o = S.owner[t], out = [];
+    if (o === -1) { if (S.free && S.free[t] !== undefined) out.push('<b class="warn">자치를 맡긴 동 · 치면 평판 −' + E.hitCost(S, o, t) + '</b>'); }
+    else if (o > 0 && !isPupO(o)) {
+      var c = E.causeOf(S, o, t), hc = E.hitCost(S, o, t);
+      out.push(c ? '<b class="good">명분 있음 · ' + c + '</b>' : '명분 없음 · 치면 평판 −' + hc);
+    }
+    if (df && df.aid >= 1) out.push('<b class="warn">' + esc(df.aidBy.slice(0, 2).map(function (x) { return S.f[x[0]].name; }).join(', ')) + (df.aidBy.length > 2 ? ' 등' : '') + ' 방어 지원 +' + people(df.aid) + '</b>');
+    return out.length ? '<p class="qstat num cause">' + out.join('<br>') + '</p>' : '';
+  }
+  // ---- 점령 뒤 선택: 그대로 두면 흡수. 이번 달에 공격으로 얻은 동에만 뜸 ----
+  var SPOILUI = (function () { try { return localStorage.getItem('dongjang-spoil') !== 'off'; } catch (e) { return true; } })();
+  function setSpoilUI(v) { SPOILUI = v; try { localStorage.setItem('dongjang-spoil', v ? 'on' : 'off'); } catch (e) {} }
+  function spoilHTML(list) {
+    if (!SPOILUI || S.over || S.won) return '';
+    var x = E.spoilInfo(S, list); if (!x.n) return '';
+    return '<div class="spoil"><p class="qlbl">' + (x.n > 1 ? '방금 얻은 ' + x.n + '곳' : '방금 얻은 동') + ' 처리 · 이번 달에만</p><div class="qdevs three">' +
+      '<button class="qdev on" type="button" data-sp="keep">흡수<em>우리 동으로</em><b>그대로</b></button>' +
+      '<button class="qdev" type="button" data-sp="loot">약탈<em>평판 −' + x.lootRep + ' · 민심 10</em><b class="num">+' + money(x.loot) + '</b><em class="sd">시설 1단계씩 파손' + (x.nb ? ' · 옆 동 민심 −' + x.lootNb : '') + '</em></button>' +
+      '<button class="qdev" type="button" data-sp="free">자치 위임<em>평판 +' + x.freeRep + ' · 독립</em><b class="num">월 +' + money(x.trib) + '</b><em class="sd">우리 땅에서 빠짐 · 설득 반값</em></button></div></div>';
+  }
+  function bindSpoil(sh, list) {
+    Array.prototype.forEach.call(sh.querySelectorAll('.spoil .qdev'), function (b) {
+      var k = b.dataset.sp;
+      if (k === 'keep') { b.addEventListener('click', function () { list.forEach(function (i) { if (S.fresh) delete S.fresh[i]; }); sfx('page'); save(); renderSheet(); }); return; }
+      b.addEventListener('click', arm(b, function () {
+        var x = E.spoilInfo(S, list), at = x.list.indexOf(sel) >= 0 ? sel : x.list[0], r = E.spoil(S, list, k);
+        if (r.err) { errMsg = r.err; renderSheet(); return; }
+        errMsg = ''; stampAt(at, k === 'free', k === 'loot' ? '약탈' : '자치');
+        if (k === 'loot') { sfx('coin'); floatText(at, '+' + money(r.loot), '#8A5A00'); }
+        setNews(S.log[0].t, k === 'loot'); save(); sync();
+      }));
+    });
+  }
+  function freshIn(fn) { return Object.keys(S.fresh || {}).map(Number).filter(function (i) { return S.fresh[i] === S.month && S.owner[i] === 0 && fn(i); }); }
   function lack(c) { return '예산이 ' + money(Math.ceil(c - S.f[0].money)) + ' 모자랍니다.'; }
   function enemySheet(sh) {
     var d = D[sel], o = S.owner[sel], me = S.f[0];
@@ -4331,7 +4503,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       return;
     }
     var sub = GU[d.g].n + ' · ';
-    if (o === -1) sub += '독립 동';
+    if (o === -1) sub += S.free && S.free[sel] !== undefined ? '자치 동 · 상납 월 +' + money(D[sel].tax * E.SPX.trib) : '독립 동';
     else sub += (emb(o) || '<span class="dot" style="background:' + fCol(o) + '"></span>') + esc(S.f[o].name) + (S.f[o].cap === sel ? ' 본거지' : '') + (o === S.rival ? ' · 숙적' : '') + (E.inCoal(S, o) ? ' · 연합' : '') + (moodWord(o) ? ' · <b class="mw ' + E.moodOf(S, o) + '">' + moodWord(o) + '</b>' : '') + ' · ' + E.traitOf(S, o).word;
     var max = Math.floor(me.troops);
     sendN = Math.max(max > 0 ? 1 : 0, Math.min(max, sendN));
@@ -4345,7 +4517,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       else {
         var cp = E.comboPreview(S, sel);
         var bk = brokenFor(sel);
-        q += '<p class="qstat num">상대 방어 <b>' + people(p.def.total) + '</b> · ' + esc(viaText(p.route)) + (bk.length ? '<br><b class="good">되찾으면 ' + esc(E.COMBO[bk[0]].n) + ' 다시 작동</b>' : cp.length ? '<br><b class="good">' + esc(cp[0].n) + ' 완성</b> · ' + esc(cp[0].gain) : '') + '</p>';
+        q += '<p class="qstat num">상대 방어 <b>' + people(p.def.total) + '</b> · ' + esc(viaText(p.route)) + (bk.length ? '<br><b class="good">되찾으면 ' + esc(E.COMBO[bk[0]].n) + ' 다시 작동</b>' : cp.length ? '<br><b class="good">' + esc(cp[0].n) + ' 완성</b> · ' + esc(cp[0].gain) : '') + '</p>' + causeHTML(sel, p.def);
         if (max >= 1) q += '<div class="chips qp" role="group" aria-label="승률로 인원 맞추기">' + [[0.6, '60%'], [0.8, '80%'], [0.95, '95%']].map(function (x) {
           var nn = E.needFor(S, sel, x[0]);
           return '<button class="chip num' + (nn && nn === sendN ? ' on' : '') + '" type="button" data-n="' + nn + '"' + (!nn || nn > max ? ' disabled' : '') + '>승률 ' + x[1] + '</button>';
@@ -4376,9 +4548,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (!p.route) {
       html += '<p class="why" style="margin-top:10px">' + esc(p.reason) + ' 근처 동을 먼저 차지하세요.' + (o > 0 && S.f[o].cap === sel ? ' 본거지는 지하철로 칠 수 없습니다.' : ' 역이 있는 우리 동에서 4km 안이면 지하철로 칠 수 있습니다.') + '</p>';
     } else if (pacted) {
-      html += '<p class="why" style="margin-top:10px">불가침 협정이 ' + (me.pact[o] - S.month) + '달 남았습니다.</p><div class="acts"><button class="btn" id="bp" type="button">협정 깨기 (모든 우리 동 민심 −10)</button></div>';
+      html += '<p class="why" style="margin-top:10px">불가침 협정이 ' + (me.pact[o] - S.month) + '달 남았습니다.</p><div class="acts"><button class="btn" id="bp" type="button">협정 깨기 (모든 우리 동 민심 −10 · 평판 −25)</button></div>';
     } else {
-      html += '<div class="fight"><div><small>상대 방어</small><div class="big num">' + people(p.def.total) + '</div><div class="via">' + esc(viaText(p.route)) + '</div></div><div class="pct"><small>승률</small><div class="big num" id="pctV">' + Math.round(p.pct * 100) + '%</div></div></div>';
+      html += '<div class="fight"><div><small>상대 방어</small><div class="big num">' + people(p.def.total) + '</div><div class="via">' + esc(viaText(p.route)) + '</div></div><div class="pct"><small>승률</small><div class="big num" id="pctV">' + Math.round(p.pct * 100) + '%</div></div></div>' + causeHTML(sel, p.def);
       html += '<div class="chips sendc">' + [[0.6, '60%'], [0.8, '80%'], [0.95, '95%']].map(function (x) {
         var nn = E.needFor(S, sel, x[0]);
         return '<button class="chip' + (nn === sendN ? ' on' : '') + '" type="button" data-n="' + nn + '"' + (nn > max ? ' disabled' : '') + '>승률 ' + x[1] + '</button>';
@@ -4576,6 +4748,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       var zq = E.zoneOf(S, sel);
       var q = headHTML(d, GU[d.g].n + ' · 우리 동' + (capt ? ' · 본거지' : '') + (zq ? ' · ' + esc(zq.nm) : '') + tookSub(d)) + '<div class="quick">';
       q += '<p class="qstat num">월수입 <b>+' + money(nowTax) + '</b> · 동원 <b>+' + people(nowDr) + '</b> · 방어 <b>' + people(nowDef) + '</b> · 민심 <b>' + Math.round(S.min[sel]) + '</b></p>';
+      q += spoilHTML([sel]);
       if (S.foeOp && S.foeOp.t === sel) q += '<p class="qstat warn"><b>' + esc(S.f[S.foeOp.f].name) + '</b> 포섭 시도 예고 · 막을 확률 ' + Math.round(E.foeOpDef(S, sel) * 100) + '% · 치안을 올리면 ↑</p>';
       if (S.rivalPlan && S.rivalPlan.t === sel) { var pi = E.planInfo(S); q += '<p class="qstat warn"><b>' + esc(pi.name) + '</b> 다음 달 침공 예고 · ' + people(S.rivalPlan.n) + ' · 대기 인원을 남기면 방어 상승</p>'; }
       else if (S.min[sel] < 40 && !capt) q += '<p class="qstat warn">민심 40 아래 · 독립 위험 · 치안 올리기</p>';
@@ -4597,7 +4770,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       return;
     }
     var zf = E.zoneOf(S, sel);
-    var html = headHTML(d, GU[d.g].n + ' · 우리 동' + (capt ? ' · 본거지' : '') + (zf ? ' · ' + esc(zf.nm) : '') + tookSub(d)) + typeLine(d) + lmBadge(sel) + govBadge(sel) + comboHTML(sel);
+    var html = headHTML(d, GU[d.g].n + ' · 우리 동' + (capt ? ' · 본거지' : '') + (zf ? ' · ' + esc(zf.nm) : '') + tookSub(d)) + spoilHTML([sel]) + typeLine(d) + lmBadge(sel) + govBadge(sel) + comboHTML(sel);
     var one = function (v) { return (Math.round(v * 10) / 10).toLocaleString('ko-KR'); };
     html += '<div class="mini num"><div><small>월수입</small><b>+' + money(nowTax) + '</b></div><div><small>동원</small><b>+' + people(nowDr) + '</b></div><div><small>방어</small><b>' + people(nowDef) + '</b></div><div><small>민심</small><b>' + Math.round(S.min[sel]) + '</b></div></div>';
     if (gtx) html += '<p class="why num">월수입 ' + money(nowTax) + ' = 기본 ' + money(base) + (gtx > 0 ? ' + 정부 사업 ' + money(gtx) : ' − 정부 사업 부담 ' + money(-gtx)) + '</p>';
@@ -4646,7 +4819,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
     bindDev(sh);
   }
   function bindDev(sh) {
-    Array.prototype.forEach.call(sh.querySelectorAll('.dev button, .qdev'), function (b) {
+    bindSpoil(sh, [sel]);
+    Array.prototype.forEach.call(sh.querySelectorAll('.dev button, .qdev[data-k]'), function (b) {
       b.addEventListener('click', function () { var k = +b.dataset.k, r = undoable(function () { return E.develop(S, sel, k); }); if (r.err) { errMsg = r.err; } else { errMsg = ''; sfx('coin'); var l = E.lv(S, sel, k); setNews(D[sel].n + ' ' + E.facName(S, sel, k, l) + (l === 1 ? ' 창설.' : ' 완공.') + (E.FAC_SP[k][l] ? ' ' + E.FAC_SP[k][l] + '.' : '')); if (E.FAC_SP[k][l]) stampAt(sel, true, l === 5 ? '완공' : '창설'); } save(); sync(); });
     });
   }
@@ -4694,6 +4868,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (!z) { sheetMode = 'none'; renderSheet(); return; }
     var html = '<div class="head"><div><h2>' + esc(z.nm) + (z.d.length >= 10 ? ' <em class="spz">특별구</em>' : '') + '</h2><p>행정구역 · ' + z.d.length + '개 ' + UNITN + ' · 청사 ' + esc(D[z.hall].n) + ' · ' + dateOf(z.at) + ' 출범</p></div><button class="x" type="button" aria-label="닫기">×</button></div>';
     html += '<p class="why num">' + esc(z.d.map(function (i) { return D[i].n; }).join(' · ')) + '. 구역 안 ' + UNITN + ' 수입 +5%.</p>';
+    var frZ = freshIn(function (i) { return D[i].a.some(function (j) { return z.d.indexOf(j) >= 0; }); });
+    html += spoilHTML(frZ);
     var ap = E.zoneAttackPreview(S, z.id, guReserve);
     html += '<div class="sec">맞닿은 ' + UNITN + ' 한꺼번에 공격</div><p class="why num">약한 동부터 최대 ' + Math.min(ap.limit, ap.count) + '곳 · 각 승률 80%</p><div class="chips">' + [[0, '남길 인원 없음'], [0.25, '25% 남기기'], [0.5, '50% 남기기']].map(function (x) { return '<button class="chip rs' + (guReserve === x[0] ? ' on' : '') + '" type="button" data-r="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="why num">' + (ap.can ? esc(ap.names.join(', ')) + ' · 약 ' + people(ap.need) + ' 출동, ' + people(ap.left) + ' 남음' : (ap.count ? '지금 남길 인원을 빼면 보낼 수 있는 곳이 없습니다.' : '칠 수 있는 곳이 없습니다.')) + '</p><div class="acts"><button class="btn red" id="zAtk" type="button"' + (S.ap >= ap.ap && ap.can >= 1 ? '' : ' disabled') + '>' + esc(z.nm) + ' 작전 · 결재 ' + ap.ap + '건</button></div>';
     html += '<div class="sec">구역 한꺼번에 개발 (한 단계씩)</div><div class="two">' + E.C.TRACKS.map(function (t, k) { var q = E.zoneDevelopPreview(S, z.id, k); return '<button class="btn gd zd num" type="button" data-k="' + k + '"' + (q.n ? '' : ' disabled') + '>' + t + (q.n ? ' ' + q.n + '곳<br>' + money(q.cost) : '<br>불가') + '</button>'; }).join('') + '</div>';
@@ -4714,6 +4890,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     html += '<div class="acts"><button class="btn" id="zDel" type="button">' + (zp && zp.del === z.id ? '정말 해체 (한 번 더 누르기)' : '구역 해체') + '</button></div>';
     sh.innerHTML = tx(html);
     Array.prototype.forEach.call(sh.querySelectorAll('.rs'), function (b) { b.addEventListener('click', function () { guReserve = +b.dataset.r; renderSheet(); }); });
+    bindSpoil(sh, frZ);
     bind('zAtk', guard(function () {
       var mark = S.last.length, r = E.zoneAttack(S, z.id, guReserve);
       if (r.err) { errMsg = r.err; renderSheet(); return; }
@@ -4778,6 +4955,8 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function guSheet(sh) {
     var g = guSel, st = E.guStatus(S, g), me = S.f[0], fin = GU[g].f;
     var html = '<div class="head"><div><h2>' + GU[g].n + '</h2><p>' + GU[g].r + ' · 재정자립도 ' + fin + '% (2023년 통계)</p></div><button class="x" type="button" aria-label="닫기">×</button></div>';
+    var frG = freshIn(function (i) { return D[i].g === g; });
+    html += spoilHTML(frG);
     html += '<div class="bar"><u style="width:' + (st.have / st.total * 100) + '%"></u><s style="left:50%"></s></div><p class="why num">' + st.total + '개 동 중 ' + st.have + '개 확보</p>';
     html += '<div class="rows num"><div class="row"><span>' + R1S + ' 자격 (절반)</span><span>' + (st.half ? '달성' : st.need + '개 더') + '</span></div><div class="row"><span>통째로 장악하면 수입 +' + fin + '%</span><span>' + (st.full ? '적용 중' : st.left + '개 더') + '</span></div></div>';
     if (S.elect && !S.won) {
@@ -4802,6 +4981,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (errMsg) html += '<p class="err">' + esc(errMsg) + '</p>';
     sh.innerHTML = tx(html);
     Array.prototype.forEach.call(sh.querySelectorAll('.rs'), function (b) { b.addEventListener('click', function () { guReserve = +b.dataset.r; renderSheet(); }); });
+    bindSpoil(sh, frG);
     bind('guAtk', guard(function () {
       var mark = S.last.length, r = E.guAttack(S, g, guReserve);
       if (r.err) { errMsg = r.err; renderSheet(); return; }
@@ -5012,6 +5192,14 @@ if (typeof module !== 'undefined') module.exports = Engine;
     }).join('');
     return h;
   }
+  function coalPc() { return Math.round(E.coalAt(S) * 100); }
+  function repHTML() {
+    var r = Math.round(E.repOf(S)), pct = function (v) { return Math.round(v * 100); }, L = (S.repLog || []).slice(0, 3), fr = Object.keys(S.free || {}).filter(function (i) { return S.owner[i] === -1; });
+    return sec('평판 ' + r + ' · ' + E.repTier(S), '협정·통합·설득 값, 반동장 연합이 생기는 시점, 옆 세력의 방어 지원에 반영됩니다. 매달 조금씩 50으로 돌아갑니다.<br>내려감: 명분 없는 침공, 협정 파기 −25, 약탈, 공작 발각, 자치 동 침공.<br>올라감: 자치 위임, 협정을 끝까지 지킴 +6.<br>명분: 되찾기 · 반격 · 예고된 침공 막기 · 연합 대응. 명분이 있으면 평판이 안 깎이고 보복도 없습니다.') +
+      '<div class="bar rep' + (r < 38 ? ' low' : '') + '"><u style="width:' + r + '%"></u><s style="left:50%"></s></div>' +
+      '<p class="why num">협정·통합 값 <b>' + pct(E.repDeal(S)) + '%</b> · 설득 값 <b>' + pct(E.repTalk(S)) + '%</b>' + (!S.coal && !S.won ? ' · 연합 <b>인구 ' + coalPc() + '%</b>' : '') + (E.dif(S).aid && r < 30 ? ' · <b class="warn">옆 세력들이 서로 방어를 도움</b>' : '') + (fr.length ? ' · 자치 동 ' + fr.length + '곳' : '') + '</p>' +
+      (L.length ? '<p class="why num">최근 · ' + L.map(function (x) { return esc(x.why) + ' ' + (x.v > 0 ? '+' : '−') + Math.abs(Math.round(x.v)); }).join(' · ') + '</p>' : '');
+  }
   function realmSheet(sh) {
     var me = S.f[0], e = E.economy(S, 0), held = E.guHeld(S, 0);
     var html = '<div class="head"><div><h2>' + esc(title()) + '</h2><p>' + esc(me.name) + ' · 본거지 ' + esc(D[me.cap].n) + '</p></div><button class="x" type="button" aria-label="닫기">×</button></div>';
@@ -5025,7 +5213,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       if (fr0 && (fr0.k === 'atk' || fr0.k === 'per')) tN += '<div class="acts"><button class="btn red" type="button" data-go1="' + fr0.t + '">' + esc(D[fr0.t].n) + ' 살펴보기' + (fr0.why ? ' · ' + esc(fr0.why) : '') + '</button></div>';
     }
     if (S.rank >= 1 && !S.won && !S.over) tN += '<div class="acts"><button class="btn" id="autoGo" type="button">자동 진행 · 사건 날 때까지<small>추천대로 결재 · 최대 6달 · 예고·카드·선거·동 잃으면 멈춤</small></button></div>';
-    tN += sec(MAYOR + '까지', CNAME + ' 인구 60%를 넘기면 ' + E.C.ELECT_WAIT + '달 뒤 ' + MAYOR + ' 선거가 열리고, 과반을 얻으면 취임합니다.' + (!S.coal && !S.won ? ' 45%를 넘기면 남은 세력이 반동장 연합을 맺습니다.' : '')) + '<div class="bar"><u style="width:' + Math.min(100, share * 100) + '%"></u><s style="left:60%"></s></div><p class="why num">' + CNAME + ' 인구 <b>' + (share * 100).toFixed(1) + '%</b> 장악 · 목표 60%' + (!S.coal && !S.won ? ' · 45%부터 연합' : '') + '</p>';
+    tN += sec(MAYOR + '까지', CNAME + ' 인구 60%를 넘기면 ' + E.C.ELECT_WAIT + '달 뒤 ' + MAYOR + ' 선거가 열리고, 과반을 얻으면 취임합니다.' + (!S.coal && !S.won ? ' ' + coalPc() + '%를 넘기면 남은 세력이 반동장 연합을 맺습니다. 평판이 좋을수록 늦어집니다.' : '')) + '<div class="bar"><u style="width:' + Math.min(100, share * 100) + '%"></u><s style="left:60%"></s></div><p class="why num">' + CNAME + ' 인구 <b>' + (share * 100).toFixed(1) + '%</b> 장악 · 목표 60%' + (!S.coal && !S.won ? ' · ' + coalPc() + '%부터 연합' : '') + '</p>';
     if (S.rank >= 1 && S.rank < 2) tN += '<p class="why num">' + RANK2 + ' · 절반 넘긴 ' + GRP + ' <b>' + held + '/' + R2 + '개</b></p>';
     if (S.elect && !S.won) {
       var vs = E.voteShare(S);
@@ -5043,7 +5231,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     tD += sec('모집', '일당을 주고 인원을 모읍니다. 1억 = 1.2명.') + '<div class="chips">' + [100, 300].map(function (v) {
       return '<button class="chip num" type="button" data-m="' + v + '"' + (me.money >= v ? '' : ' disabled') + '>' + v + '억 → ' + Math.round(v * recRate()) + '명</button>';
     }).join('') + '<button class="chip num" type="button" data-m="all"' + (me.money >= 1 ? '' : ' disabled') + '>전액 → ' + Math.round(Math.floor(me.money) * recRate()) + '명</button></div>' + (E.downOn(S) ? '<p class="why good">재기 중 · 모집 2배 · ' + (S.down.until - S.month + 1) + '달 남음</p>' : '');
-    tD += sec('월 수지', '수입에서 동 관리비를 뺀 값이 위쪽 예산 아래 숫자입니다. 동원은 매달 들어오는 인원입니다.') + '<div class="rows num"><div class="row"><span><b>월수입</b><br><small class="mute">수입 ' + money(e.tax) + ' − 관리비 ' + money(e.up) + (e.trib >= 0.5 ? ' + 상납 ' + money(e.trib) : '') + '</small></span><span><b>' + signed(e.net, money) + '</b></span></div><div class="row"><span>동원' + (e.decay >= 1 ? '<br><small class="mute">자연 귀가 −' + people(e.decay) + '</small>' : '') + '</span><span>+' + people(e.draft) + '/월</span></div>' + (me.away >= 1 ? '<div class="row"><span>출동 중 · 다음 달 복귀</span><span>' + people(me.away) + '</span></div>' : '') + '</div>';
+    tD += sec('월 수지', '수입에서 동 관리비를 뺀 값이 위쪽 예산 아래 숫자입니다. 동원은 매달 들어오는 인원입니다.') + '<div class="rows num"><div class="row"><span><b>월수입</b><br><small class="mute">수입 ' + money(e.tax) + ' − 관리비 ' + money(e.up) + (e.trib >= 0.5 ? ' + 상납 ' + money(e.trib) + (e.freeIn >= 0.5 ? ' (자치 동 ' + money(e.freeIn) + ')' : '') : '') + '</small></span><span><b>' + signed(e.net, money) + '</b></span></div><div class="row"><span>동원' + (e.decay >= 1 ? '<br><small class="mute">자연 귀가 −' + people(e.decay) + '</small>' : '') + '</span><span>+' + people(e.draft) + '/월</span></div>' + (me.away >= 1 ? '<div class="row"><span>출동 중 · 다음 달 복귀</span><span>' + people(me.away) + '</span></div>' : '') + '</div>';
     tN += '<p class="why num">월수입 <b>' + signed(e.net, money) + '</b> · 동원 <b>+' + people(e.draft) + '/월</b> <button class="linkish" type="button" data-tab="dev">살림 ›</button></p>';
     var AB = E.ABIL[S.abil];
     tN += sec('대표 능력 · ' + AB.n, esc(AB.how));
@@ -5084,6 +5272,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
       var hid = f.id !== 0 && S.seenGu && !S.seenGu[D[f.cap].g];
       return '<div class="row"><span>' + ((!hid && f.id && emb(f.id)) || '<span class="dot" style="background:' + (hid ? '#C3CBC1' : fCol(f.id)) + '"></span>') + esc(f.id === 0 ? '우리' : hid ? '안개 속 어느 세력' : f.name) + (f.id === S.rival ? ' · 숙적' : '') + (isPupO(f.id) ? ' · 괴뢰국' : '') + esc(pct) + '</span><span>' + (hid ? fuzzy(f.n, 1) + '개 동 · ' + fuzzy(f.troops, 100) + '명' : f.n + '개 동 · ' + people(f.troops)) + '</span></div>';
     }).join('') + '</div>';
+    tF = repHTML() + tF;
     var pl0 = E.puppets(S);
     if (pl0.length || S.rank >= 1) tF = sec('괴뢰국 · ' + pl0.length + '/' + E.pupMax(S), '구역 화면에서 구역을 괴뢰국으로 독립시킬 수 있습니다. 한도: ' + R1N + ' 1 · ' + RANK2 + ' 3 · ' + MAYOR + ' 5.<br>괴뢰국 동을 누르면 받아오기·다른 괴뢰국으로 옮기기, 우리 동을 누르면 괴뢰국에 넘기기.') + (pl0.length ? '<div class="rows num">' + pl0.map(function (f) { return '<button class="row rowBtn" type="button" data-pg="' + f.cap + '"><span><span class="dot" style="background:' + pupCol() + '"></span>' + esc(f.name) + ' · 충성 ' + Math.round(f.puppet.loyal) + (f.puppet.loyal <= 30 ? ' <b class="bad">위험</b>' : '') + '</span><span>' + E.dongsOf(S, f.id).length + '개 · 월 +' + money(E.tribOf(S, f)) + ' ›</span></button><div class="chips pq" data-p="' + f.id + '">' + E.PUP_RATES.map(function (r) { return '<button class="chip num' + (f.puppet.rate === r ? ' on' : '') + '" type="button" data-r="' + r + '" aria-label="상납 ' + Math.round(r * 100) + '%">' + Math.round(r * 100) + '%</button>'; }).join('') + '<i></i>' + STANCE.map(function (x) { return '<button class="chip' + (f.puppet.stance === x[0] ? ' on' : '') + '" type="button" data-s="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>'; }).join('') + '</div>' : '<p class="why">아직 없음</p>') + tF;
     var TABS = [['now', '현황', tN], ['dev', '살림', tD], ['pol', '정책', tP], ['zone', '구역', tZ], ['occ', '점령', tO], ['fac', '세력', tF]];
@@ -5153,8 +5342,10 @@ if (typeof module !== 'undefined') module.exports = Engine;
   function menuSheet(sh) {
     var html = '<div class="head"><div><h2>메뉴</h2></div><button class="x" type="button" aria-label="닫기">×</button></div>';
     // 한눈에 보기: 규칙 전체 대신 여섯 줄
-    html += '<div class="sec">한눈에 보기</div><ol class="prose brief"><li>빨간 테두리 동을 눌러 <b>공격</b>(인원) · <b>설득</b>(돈) · <b>공작</b>(돈+결재)</li><li>한 달에 <b>결재</b> 수만큼 하고 <b>다음 달</b></li><li>한 ' + GRP + ' 절반 → ' + R1N + ' · 인구 60% → 선거 → ' + MAYOR + '</li><li>개발은 수입·인원을 늘리지만 <b>대가</b>가 있음</li><li><b>이달 과제</b>·정책 카드·조합이 보너스</li>' + (E.landmarks().length ? '<li>아이콘 붙은 동은 <b>랜드마크</b> · 종류마다 능력, 같은 종류 3곳이면 세트</li>' : '') + '<li><b>예고</b>(침공·포섭·보복)가 뜨면 그 동을 눌러 대비</li></ol>';
-    html += '<div class="sec">게임 방법</div><ul class="prose"><li>빨간 테두리 동을 눌러 인원을 보내면 공격합니다. 공격과 설득은 결재를 씁니다.</li><li>보낸 인원은 다음 달에 돌아옵니다. 그동안 우리 동 방어가 약해지니 나눠서 쓰세요.</li><li>지도 왼쪽 위의 이달 과제를 해내면 예산 보상을 받습니다. 연달아 해내면 보상이 10%씩 커집니다(최대 +50%).</li><li>다른 세력의 동을 누르면 공격 옆에 공작이 있습니다. 이간질·내부 포섭·내분 조장·여론전. 성공률은 우리 치안 개발과 상대 성향으로 정해지고 들키면 대가가 있습니다. 상대가 우리 동을 포섭하려 하면 치안을 올려 막으세요.</li><li>한 달에 같은 세력을 두 번 넘게 치면 그 세력이 보복을 예고합니다.</li><li>본거지를 잃거나 동이 4곳 이하가 되면 3달 동안 재기의 기회가 옵니다. 12달 동안 동 5곳을 못 넘기면 패배입니다.</li><li>수입는 실제 직장인 수(주민 수 일부 포함), 동원은 실제 주민 수, 방어는 낮 인구(주민 + 직장인 절반)에 거의 비례합니다. 규모가 4배면 약 2.8배, 10배면 약 5.6배입니다. 작은 동은 관리비도 적게 듭니다. 동네 유형마다 특성이 있습니다.</li><li>우리 동을 누르면 개발합니다. 값은 어느 동이나 같고, 버튼 옆에 실제로 늘어나는 양이 나옵니다. 우리 동이 3개 이하일 때는 지원금이 나옵니다.</li><li>한 ' + GRP + '의 동을 절반 이상 차지하면 ' + R1N + ', 그런 ' + Jm(GRP, '이', '가') + ' ' + R2 + '개면 ' + R2S + ', ' + CNAME + ' 인구 60%면 ' + MAYOR + '입니다. 인구는 통계 기준으로 고정이라 개발해도 늘지 않습니다.</li><li>' + Jm(GRP, '을', '를') + ' 통째로 먹으면 그 ' + GRP + '의 재정자립도만큼 수입가 늘어납니다.' + (SEOUL ? '' : ' (' + (CITY_ID === 'busan' ? '부산은 보도된 수치, 중구만 추정' : '상가·직장인 밀도로 만든 게임용 추정치' + (KIND !== 'metro' && KIND !== 'nation' && /부산/.test(DATA.full) ? ', 부산 구는 보도된 수치' : '')) + ')') + '</li><li>' + R1N + '부터는 ' + GRP + ' 현황에서 한꺼번에 공격·설득·개발할 수 있습니다.</li><li>처음에는 우리 ' + Jm(GRP, '과', '와') + ' 맞닿은 ' + GRP + '만 보입니다. 땅을 넓히면 안개가 걷힙니다. 동네 통계는 안개 속에서도 볼 수 있습니다.</li><li>개발은 단계마다 이름 붙은 시설이 생깁니다. 3단계·5단계 시설은 옆 우리 동까지 효과가 미칩니다. 예: 자치경찰대(치안 3단계)는 옆 우리 동 방어 +15%, 자치소방서(치안 5단계)는 그 일대 독립을 막습니다.</li><li>동네 조합: 일터 동과 맞닿은 주거 동 둘(직주근접, 동원 +20%), 이어진 상권 동 셋(골목상권, 상권 개발비 −30%), 지하철로 이어진 역세권 셋(환승, 기습 불이익 없음)을 모으면 그 동들에만 보너스가 붙습니다. 종류마다 한 판에 한 번입니다.</li><li>시설의 옆 동 효과는 같은 종류끼리 2곳까지만 겹칩니다(수입·동원 최대 +20%, 방어 최대 +30%). 자치소방서는 독립만 막고, 민심이 낮아 줄어드는 수입·동원은 그대로입니다. 시설이 있는 동을 빼앗기면 그 효과는 그 즉시 사라집니다.</li><li>몇 달마다 정부 공모가 열립니다. 공공기관은 오래 벌고, 공공병원은 민심을 지키고, 자원회수시설은 지원금을 착공·준공 두 번에 나눠 주는 대신 민심을 깎습니다. 후반에는 바로 효과가 나는 안전센터 공모가 섞입니다. 다른 세력도 조건과 부담금을 채워야 신청할 수 있고, 아무도 없으면 유찰됩니다. 효과는 게임용으로 지어낸 것입니다.</li><li>숙적은 우리가 크게 진 직후, 우리 인원이 대부분 나가 있을 때, 공사 중이거나 많이 키운 동이 국경에 있을 때 움직입니다. 힘이 다 빠진 숙적은 본거지만 남겨 달라며 협상을 걸어옵니다. ' + R2S + '부터는 작은 세력도 협상을 제안합니다.</li><li>지도의 작은 색 점은 우리 동의 개발 단계입니다. 노랑 상권, 파랑 교통, 초록 주거, 회색 치안. ' + (SEOUL ? '산 무늬는 산을 낀 동네를 대략 표시한 것입니다.' : '') + '</li><li>시작한 동의 유형에 따라 한 판 내내 대표 능력 하나를 씁니다. 점령한 동은 특성 보너스만 줍니다.</li><li>설득·주민투표·통합·협상으로 들어온 동은 민심이 높지만 첫 달 수입이 50%이고 매달 15%p씩 늘어 약 4달 뒤 정상이 됩니다. 주거·치안을 올리면 더 빨라집니다. 공격으로 뺏은 동은 대신 민심 35에서 시작합니다.</li><li>숙적은 공격하기 한 달 전에 어느 동 앞에 모이는지, 몇 명인지 알려 줍니다. 그 동을 누르면 막는 방법(인원 남기기, 치안, 협정, 선제공격)이 나옵니다. 대비가 돼 있으면 저쪽이 공격을 접습니다.</li><li>민심이 40 아래인 동은 독립할 수 있습니다. ' + R1N + '부터 주민 화합 사업으로 막을 수 있습니다.</li><li>세력의 본거지(검은 점)를 빼앗으면 그 세력은 무너지고 동 일부가 따라옵니다. 큰 세력일수록 본거지가 단단하고, 본거지는 지하철로 칠 수 없습니다.</li><li>새로 얻은 동은 그달 말부터 수입에 들어오지만, 민심이 회복될 때까지는 적게 들어옵니다.</li><li>승진할 때와 반년마다 정책 카드 세 장 중 하나를 고릅니다. 고른 카드는 한 판 내내 적용됩니다.</li><li>' + CNAME + ' 인구 45%를 넘기면 남은 세력이 반동장 연합을 맺습니다. 연합 세력은 서로 싸우지 않고 우리만 노리며, 협정·통합을 받지 않습니다.</li><li>인구 60%를 넘기면 ' + E.C.ELECT_WAIT + '달 뒤 ' + MAYOR + ' 선거가 열립니다. 우리 동 주민은 민심에 따라 35~90%, 맞닿은 독립 동은 35%, 그 밖의 독립 동은 25%, 다른 세력 동은 10%(협정 중이면 20%)가 우리를 찍습니다. 과반이면 취임, 못 넘기면 6달 뒤 재선거입니다.</li><li>세력마다 회장이 있습니다. 얼굴과 대사는 지어낸 것입니다. 우리가 치면 원한이, 협정을 끝까지 지키면 호감이 쌓입니다. 원한이 깊은 회장은 먼저 쳐들어오고, 호감이 있는 회장은 덜 치고 협정이 싸지며 연합에도 잘 안 듭니다. 우리에게 무너진 회장은 다른 세력의 고문으로 들어가 그 세력을 더 독하게 만듭니다.</li><li>개발에는 대가가 있습니다. 상권은 주거 동네 민심을, 교통은 그 동 방어를, 주거는 그 동 수입를, 번화가의 치안은 그 동 수입를 조금씩 깎습니다.</li><li>선거가 잡히면 공약 두 개를 고르고, ' + GRP + ' 화면에서 결재 1건으로 유세합니다. 한 ' + GRP + '에서 세 번까지. 원한 많은 회장은 맞불 유세를 합니다.</li><li>' + Jm(R1N, '이', '가') + ' 되면 이어진 우리 ' + UNITN + ' 3~8개를 묶어 이름 붙인 행정구역을 만들 수 있습니다. 구역은 한 번에 작전·개발하고 수입 +5%. 원래 ' + GRP + '가 다른 ' + UNITN + '을 넣으면 그 동 민심이 떨어집니다.</li><li>판이 끝나면 땅을 넓혀 온 기록을 처음부터 다시 볼 수 있습니다.</li><li>' + Jm(MAYOR, '이', '가') + ' 된 뒤에도 남은 동까지 계속 먹을 수 있습니다.</li></ul>';
+    html += '<div class="sec">한눈에 보기</div><ol class="prose brief"><li>빨간 테두리 동을 눌러 <b>공격</b>(인원) · <b>설득</b>(돈) · <b>공작</b>(돈+결재)</li><li>한 달에 <b>결재</b> 수만큼 하고 <b>다음 달</b></li><li>한 ' + GRP + ' 절반 → ' + R1N + ' · 인구 60% → 선거 → ' + MAYOR + '</li><li>개발은 수입·인원을 늘리지만 <b>대가</b>가 있음</li><li><b>이달 과제</b>·정책 카드·조합이 보너스</li>' + (E.landmarks().length ? '<li>아이콘 붙은 동은 <b>랜드마크</b> · 종류마다 능력, 같은 종류 3곳이면 세트</li>' : '') + '<li><b>예고</b>(침공·포섭·보복)가 뜨면 그 동을 눌러 대비</li><li><b>평판</b>이 나쁘면 모두가 비싸게 굴고 연합이 빨라짐</li></ol>';
+    html += '<div class="sec">게임 방법</div><ul class="prose"><li>빨간 테두리 동을 눌러 인원을 보내면 공격합니다. 공격과 설득은 결재를 씁니다.</li><li>보낸 인원은 다음 달에 돌아옵니다. 그동안 우리 동 방어가 약해지니 나눠서 쓰세요.</li><li>지도 왼쪽 위의 이달 과제를 해내면 예산 보상을 받습니다. 연달아 해내면 보상이 10%씩 커집니다(최대 +50%).</li><li>다른 세력의 동을 누르면 공격 옆에 공작이 있습니다. 이간질·내부 포섭·내분 조장·여론전. 성공률은 우리 치안 개발과 상대 성향으로 정해지고 들키면 대가가 있습니다. 상대가 우리 동을 포섭하려 하면 치안을 올려 막으세요.</li><li>명분 없이 다른 세력을 치면 평판이 깎이고, 한 달에 같은 세력을 두 번 넘게 치면 그 세력이 보복을 예고합니다. 되찾기·반격·예고된 침공 막기·연합 대응은 명분이라 괜찮습니다.</li><li>평판이 나쁘면 협정·통합·설득 값이 오르고 반동장 연합이 빨리 생깁니다. 보통 난이도부터는 평판 30 아래면 옆 세력들이 서로 방어를 도와줍니다.</li><li>공격으로 얻은 동은 그달 안에 약탈(예산 · 평판 하락)하거나 자치를 맡길(평판 · 매달 상납) 수 있습니다. 가만히 두면 흡수입니다.</li><li>본거지를 잃거나 동이 4곳 이하가 되면 3달 동안 재기의 기회가 옵니다. 12달 동안 동 5곳을 못 넘기면 패배입니다.</li><li>수입는 실제 직장인 수(주민 수 일부 포함), 동원은 실제 주민 수, 방어는 낮 인구(주민 + 직장인 절반)에 거의 비례합니다. 규모가 4배면 약 2.8배, 10배면 약 5.6배입니다. 작은 동은 관리비도 적게 듭니다. 동네 유형마다 특성이 있습니다.</li><li>우리 동을 누르면 개발합니다. 값은 어느 동이나 같고, 버튼 옆에 실제로 늘어나는 양이 나옵니다. 우리 동이 3개 이하일 때는 지원금이 나옵니다.</li><li>한 ' + GRP + '의 동을 절반 이상 차지하면 ' + R1N + ', 그런 ' + Jm(GRP, '이', '가') + ' ' + R2 + '개면 ' + R2S + ', ' + CNAME + ' 인구 60%면 ' + MAYOR + '입니다. 인구는 통계 기준으로 고정이라 개발해도 늘지 않습니다.</li><li>' + Jm(GRP, '을', '를') + ' 통째로 먹으면 그 ' + GRP + '의 재정자립도만큼 수입가 늘어납니다.' + (SEOUL ? '' : ' (' + (CITY_ID === 'busan' ? '부산은 보도된 수치, 중구만 추정' : '상가·직장인 밀도로 만든 게임용 추정치' + (KIND !== 'metro' && KIND !== 'nation' && /부산/.test(DATA.full) ? ', 부산 구는 보도된 수치' : '')) + ')') + '</li><li>' + R1N + '부터는 ' + GRP + ' 현황에서 한꺼번에 공격·설득·개발할 수 있습니다.</li><li>처음에는 우리 ' + Jm(GRP, '과', '와') + ' 맞닿은 ' + GRP + '만 보입니다. 땅을 넓히면 안개가 걷힙니다. 동네 통계는 안개 속에서도 볼 수 있습니다.</li><li>개발은 단계마다 이름 붙은 시설이 생깁니다. 3단계·5단계 시설은 옆 우리 동까지 효과가 미칩니다. 예: 자치경찰대(치안 3단계)는 옆 우리 동 방어 +15%, 자치소방서(치안 5단계)는 그 일대 독립을 막습니다.</li><li>동네 조합: 일터 동과 맞닿은 주거 동 둘(직주근접, 동원 +20%), 이어진 상권 동 셋(골목상권, 상권 개발비 −30%), 지하철로 이어진 역세권 셋(환승, 기습 불이익 없음)을 모으면 그 동들에만 보너스가 붙습니다. 종류마다 한 판에 한 번입니다.</li><li>시설의 옆 동 효과는 같은 종류끼리 2곳까지만 겹칩니다(수입·동원 최대 +20%, 방어 최대 +30%). 자치소방서는 독립만 막고, 민심이 낮아 줄어드는 수입·동원은 그대로입니다. 시설이 있는 동을 빼앗기면 그 효과는 그 즉시 사라집니다.</li><li>몇 달마다 정부 공모가 열립니다. 공공기관은 오래 벌고, 공공병원은 민심을 지키고, 자원회수시설은 지원금을 착공·준공 두 번에 나눠 주는 대신 민심을 깎습니다. 후반에는 바로 효과가 나는 안전센터 공모가 섞입니다. 다른 세력도 조건과 부담금을 채워야 신청할 수 있고, 아무도 없으면 유찰됩니다. 효과는 게임용으로 지어낸 것입니다.</li><li>숙적은 우리가 크게 진 직후, 우리 인원이 대부분 나가 있을 때, 공사 중이거나 많이 키운 동이 국경에 있을 때 움직입니다. 힘이 다 빠진 숙적은 본거지만 남겨 달라며 협상을 걸어옵니다. ' + R2S + '부터는 작은 세력도 협상을 제안합니다.</li><li>지도의 작은 색 점은 우리 동의 개발 단계입니다. 노랑 상권, 파랑 교통, 초록 주거, 회색 치안. ' + (SEOUL ? '산 무늬는 산을 낀 동네를 대략 표시한 것입니다.' : '') + '</li><li>시작한 동의 유형에 따라 한 판 내내 대표 능력 하나를 씁니다. 점령한 동은 특성 보너스만 줍니다.</li><li>설득·주민투표·통합·협상으로 들어온 동은 민심이 높지만 첫 달 수입이 50%이고 매달 15%p씩 늘어 약 4달 뒤 정상이 됩니다. 주거·치안을 올리면 더 빨라집니다. 공격으로 뺏은 동은 대신 민심 35에서 시작합니다.</li><li>숙적은 공격하기 한 달 전에 어느 동 앞에 모이는지, 몇 명인지 알려 줍니다. 그 동을 누르면 막는 방법(인원 남기기, 치안, 협정, 선제공격)이 나옵니다. 대비가 돼 있으면 저쪽이 공격을 접습니다.</li><li>민심이 40 아래인 동은 독립할 수 있습니다. ' + R1N + '부터 주민 화합 사업으로 막을 수 있습니다.</li><li>세력의 본거지(검은 점)를 빼앗으면 그 세력은 무너지고 동 일부가 따라옵니다. 큰 세력일수록 본거지가 단단하고, 본거지는 지하철로 칠 수 없습니다.</li><li>새로 얻은 동은 그달 말부터 수입에 들어오지만, 민심이 회복될 때까지는 적게 들어옵니다.</li><li>승진할 때와 반년마다 정책 카드 세 장 중 하나를 고릅니다. 고른 카드는 한 판 내내 적용됩니다.</li><li>' + CNAME + ' 인구 45%를 넘기면 남은 세력이 반동장 연합을 맺습니다. 연합 세력은 서로 싸우지 않고 우리만 노리며, 협정·통합을 받지 않습니다.</li><li>인구 60%를 넘기면 ' + E.C.ELECT_WAIT + '달 뒤 ' + MAYOR + ' 선거가 열립니다. 우리 동 주민은 민심에 따라 35~90%, 맞닿은 독립 동은 35%, 그 밖의 독립 동은 25%, 다른 세력 동은 10%(협정 중이면 20%)가 우리를 찍습니다. 과반이면 취임, 못 넘기면 6달 뒤 재선거입니다.</li><li>세력마다 회장이 있습니다. 얼굴과 대사는 지어낸 것입니다. 우리가 치면 원한이, 협정을 끝까지 지키면 호감이 쌓입니다. 원한이 깊은 회장은 먼저 쳐들어오고, 호감이 있는 회장은 덜 치고 협정이 싸지며 연합에도 잘 안 듭니다. 우리에게 무너진 회장은 다른 세력의 고문으로 들어가 그 세력을 더 독하게 만듭니다.</li><li>개발에는 대가가 있습니다. 상권은 주거 동네 민심을, 교통은 그 동 방어를, 주거는 그 동 수입를, 번화가의 치안은 그 동 수입를 조금씩 깎습니다.</li><li>선거가 잡히면 공약 두 개를 고르고, ' + GRP + ' 화면에서 결재 1건으로 유세합니다. 한 ' + GRP + '에서 세 번까지. 원한 많은 회장은 맞불 유세를 합니다.</li><li>' + Jm(R1N, '이', '가') + ' 되면 이어진 우리 ' + UNITN + ' 3~8개를 묶어 이름 붙인 행정구역을 만들 수 있습니다. 구역은 한 번에 작전·개발하고 수입 +5%. 원래 ' + GRP + '가 다른 ' + UNITN + '을 넣으면 그 동 민심이 떨어집니다.</li><li>판이 끝나면 땅을 넓혀 온 기록을 처음부터 다시 볼 수 있습니다.</li><li>' + Jm(MAYOR, '이', '가') + ' 된 뒤에도 남은 동까지 계속 먹을 수 있습니다.</li></ul>';
+    html += '<div class="sec">난이도 · ' + E.DIFF[S.diff || 0].n + '</div><p class="why num">' + diffText(S.diff || 0) + '. 새 게임을 시작할 때 바꿀 수 있습니다.</p>';
+    html += sec('점령 뒤 선택', '공격으로 얻은 동을 누르면 흡수·약탈·자치 위임을 고를 수 있습니다. 아무것도 안 고르면 흡수입니다.') + '<div class="chips" id="spMode"><button class="chip' + (SPOILUI ? ' on' : '') + '" type="button" data-v="1">보이기</button><button class="chip' + (SPOILUI ? '' : ' on') + '" type="button" data-v="0">항상 흡수</button></div>';
     html += '<div class="sec">소리</div><div class="acts"><button class="btn" id="sndBtn" type="button">' + (soundOn ? '효과음 켜짐 · 끄기' : '효과음 꺼짐 · 켜기') + '</button><button class="btn" id="musBtn" type="button">' + (bgmBad ? '배경음악 파일 없음' : musicOn ? '배경음악 켜짐 · 끄기' : '배경음악 꺼짐 · 켜기') + '</button></div>';
     html += '' + sec('상대 턴 보기', '다음 달을 누르면 다른 세력이 한 일을 하나씩 보여 줍니다. 우리 땅에서 난 일은 항상, 우리 근처 다툼은 몇 건만 보여 주고 나머지는 지도에 바로 반영합니다. 보는 중에 화면을 누르면 빨라지고, 한 번 더 누르면 건너뜁니다.') + '<div class="chips" id="rpMode">' + [['normal', '보통'], ['fast', '빠르게'], ['off', '끄기']].map(function (m) { return '<button class="chip' + (RPM === m[0] ? ' on' : '') + '" type="button" data-m="' + m[0] + '"' + (RPM === m[0] ? ' aria-pressed="true"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>';
     html += '<div class="sec">저장</div><p class="why">이 기기 브라우저에 자동 저장 · 기기를 바꾸거나 기록을 지우기 전에 저장 코드 복사</p><div class="two" style="margin-top:6px"><button class="btn" id="expBtn" type="button">저장 코드 복사</button><button class="btn" id="impBtn" type="button">코드 불러오기</button></div><textarea id="expText" readonly hidden></textarea>';
@@ -5168,6 +5359,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     bind('musBtn', function () { setMusic(!musicOn); renderSheet(); });
     bind('sndBtn', function () { setSound(!soundOn); if (soundOn) sfx('stamp'); renderSheet(); });
     Array.prototype.forEach.call(sh.querySelectorAll('#rpMode .chip'), function (b) { b.addEventListener('click', function () { setReplayMode(b.dataset.m); renderSheet(); }); });
+    Array.prototype.forEach.call(sh.querySelectorAll('#spMode .chip'), function (b) { b.addEventListener('click', function () { setSpoilUI(b.dataset.v === '1'); renderSheet(); }); });
     bind('expBtn', function () {
       var code = encodeSave(S), ta = $('expText');
       ta.hidden = false; ta.value = code;
@@ -5338,7 +5530,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     S.coalShown = 1; sfx('warn');
     var m = S.coal.m.filter(function (id) { return S.f[id].alive; }), big = m.slice().sort(function (a, b) { return S.f[b].troops - S.f[a].troops; });
     var tot = m.reduce(function (x, id) { return x + S.f[id].troops + (S.f[id].away || 0); }, 0);
-    showCard('<div class="seal lose">연합</div><h2>반동장 연합 결성</h2><p>남은 세력 ' + m.length + '곳이 손잡고 우리만 노립니다.</p><p class="why">연합 세력과는 협정·통합 불가</p><div class="faces">' + big.slice(0, 8).map(function (id) { return faceImg(id, 40); }).join('') + '</div>' + (big.length ? bossHTML(big[0], 'coal') : '') + '<div class="rows num"><div class="row"><span>연합 전체 인원</span><span>' + people(tot) + '</span></div><div class="row"><span>우리 대기 인원</span><span>' + people(S.f[0].troops) + '</span></div><div class="row"><span>지금 인구</span><span>' + (E.popShare(S, 0) * 100).toFixed(1) + '% · 60%면 ' + E.C.ELECT_WAIT + '달 뒤 선거</span></div></div>' + (S.coal.stay && S.coal.stay.length ? '<p class="why good">협정을 지켜 온 ' + esc(S.coal.stay.map(function (id) { return S.f[id].name; }).join(', ')) + '은 의리를 지켜 연합에 들지 않았습니다.</p>' : '') + '<p class="why">대응 · 맞닿은 동에 대기 인원 남기기 · 치안 올리기 · 민심이 곧 표</p><div class="acts"><button class="btn red" id="cardOk" type="button">맞서기</button></div>');
+    showCard('<div class="seal lose">연합</div><h2>반동장 연합 결성</h2><p>남은 세력 ' + m.length + '곳이 손잡고 우리만 노립니다.</p><p class="why">연합 세력과는 협정·통합 불가</p><div class="faces">' + big.slice(0, 8).map(function (id) { return faceImg(id, 40); }).join('') + '</div>' + (big.length ? bossHTML(big[0], 'coal') : '') + '<div class="rows num"><div class="row"><span>연합 전체 인원</span><span>' + people(tot) + '</span></div><div class="row"><span>우리 대기 인원</span><span>' + people(S.f[0].troops) + '</span></div><div class="row"><span>지금 인구</span><span>' + (E.popShare(S, 0) * 100).toFixed(1) + '% · 60%면 ' + E.C.ELECT_WAIT + '달 뒤 선거</span></div></div>' + (S.coal.stay && S.coal.stay.length ? '<p class="why good">협정을 지켜 온 ' + esc(S.coal.stay.map(function (id) { return S.f[id].name; }).join(', ')) + '은 의리를 지켜 연합에 들지 않았습니다.</p>' : '') + '<p class="why">' + (E.dif(S).aid ? '연합끼리 방어를 도움 · ' : '') + '대응 · 맞닿은 동에 대기 인원 남기기 · 치안 올리기 · 민심이 곧 표</p><div class="acts"><button class="btn red" id="cardOk" type="button">맞서기</button></div>');
     bind('cardOk', function () { hideCard(); sync(); });
   }
   function electTerm() { return MAYOR + ' 선거'; }
@@ -5406,7 +5598,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     c.strokeStyle = '#17231C'; c.lineWidth = 3 / ms; c.stroke(outerPath);
     c.restore();
     c.textAlign = 'left'; c.fillStyle = win ? '#D4321F' : '#47524A'; c.font = '700 66px ' + disp; c.fillText(win ? MAYOR + ' 취임' : '동네에서 쫓겨남', 56, 740);
-    c.fillStyle = '#17231C'; c.font = '700 40px ' + bod; c.fillText(GU[D[S.start].g].n + ' ' + D[S.start].n + ' 출신 · ' + nick, 56, 806);
+    c.fillStyle = '#17231C'; c.font = '700 40px ' + bod; c.fillText(GU[D[S.start].g].n + ' ' + D[S.start].n + ' 출신 · ' + nick + ' · 난이도 ' + E.DIFF[S.diff || 0].n, 56, 806);
     var rows = [['걸린 시간', span], ['장악 인구', (E.popShare(S, 0) * 100).toFixed(1) + '%' + (win && S.stat.vote ? ' · 득표 ' + (S.stat.vote * 100).toFixed(1) + '%' : '')], ['접수한 동', n + ' / ' + D.length], ['돈으로 설득한 동', S.stat.talked + '개'], ['대표 능력 사용', (S.stat.abil || 0) + '회'], ['집에 돌아간 주민', S.stat.home.toLocaleString('ko-KR') + '명'], ['가장 크게 진 싸움', S.stat.worst ? S.stat.worst.name + ' ' + S.stat.worst.n.toLocaleString('ko-KR') + '명 귀가' : '없음'], ['최대 라이벌', nem || '없음'], ['시설이 번 돈 · 지킨 싸움', money(S.stat.facMoney || 0) + ' · ' + (S.stat.facSaved || 0) + '번']];
     rows.forEach(function (r, i) {
       var y = 862 + i * 45;
@@ -5423,14 +5615,14 @@ if (typeof module !== 'undefined') module.exports = Engine;
     var span = ((yr ? yr + '년 ' : '') + (mo ? mo + '개월' : (yr ? '' : '0개월'))).trim();
     var nick = nickOf(win), nem = E.nemesis(S);
     var txt = win
-      ? gu + ' ' + hd(name) + '으로 시작해 ' + span + ' 만에 ' + Jm(MAYOR, '이', '가') + ' 됐습니다' + (st.vote ? '(득표율 ' + (st.vote * 100).toFixed(1) + '%)' : '') + '. ' + CNAME + ' ' + D.length + '개 동 중 ' + n + '개 접수, 별명은 ' + nick + '. 당신의 동네로도 될까요? #동장의난'
+      ? gu + ' ' + hd(name) + '으로 시작해 난이도 ' + E.DIFF[S.diff || 0].n + '에서 ' + span + ' 만에 ' + Jm(MAYOR, '이', '가') + ' 됐습니다' + (st.vote ? '(득표율 ' + (st.vote * 100).toFixed(1) + '%)' : '') + '. ' + CNAME + ' ' + D.length + '개 동 중 ' + n + '개 접수, 별명은 ' + nick + '. 당신의 동네로도 될까요? #동장의난'
       : gu + ' ' + hd(name) + '으로 시작해 ' + span + ' 만에 동네에서 쫓겨났습니다. 한때 ' + st.biggest + '개 동을 거느렸습니다. #동장의난';
     if (S.daily) txt = '오늘의 도전(' + Math.floor(S.daily / 100 % 100) + '/' + (S.daily % 100) + ') ' + (win ? S.month + '달 만에 성공' : '실패') + ' · ' + txt;
-    var img = resultImage(win, span, win ? n : st.biggest, nick, nem), pb0 = bests()[S.start];
-    showCard('<h2>' + (win ? MAYOR + ' 취임' : S.overWhy === 'stall' ? '재기에 실패했습니다' : '동네에서 쫓겨났습니다') + '</h2>' + (img ? '<img id="resultImg" src="' + img + '" alt="' + esc(txt) + '"><p class="why">이미지를 길게 누르거나 우클릭해서 저장하세요.</p>' : '<div class="seal' + (win ? '' : ' lose') + '">' + (win ? (KIND === 'metro' ? CNAME + '<br>시장' : esc(MAYOR).replace(' ', '<br>')) : '해임') + '</div>') + '<div class="rows num" style="text-align:left;margin-top:6px"><div class="row"><span>' + R1S + ' / ' + R2S + '</span><span>' + (st.r1 !== undefined ? st.r1 + '개월' : '못 함') + ' / ' + (st.r2 !== undefined ? st.r2 + '개월' : '못 함') + '</span></div><div class="row"><span>공격으로 / 설득으로</span><span>' + Math.max(0, st.took - st.talked) + '개 / ' + st.talked + '개</span></div>' + (S.daily ? '<div class="row"><span>오늘의 도전</span><span>' + (win ? '<b class="good">' + S.month + '달 성공</b>' : '실패') + '</span></div>' : '') + (st.ops ? '<div class="row"><span>공작</span><span>' + st.ops + '번 · 성공 ' + (st.opsWon || 0) + '</span></div>' : '') + (st.quests ? '<div class="row"><span>이달 과제</span><span>' + st.quests + '번 · 최장 연속 ' + (st.qBest || 1) + '달</span></div>' : '') + (win ? '<div class="row"><span>' + esc(D[S.start].n) + ' 최단 기록</span><span>' + (pb0 === undefined || S.month < pb0 ? '<b class="good">새 기록 ' + S.month + '개월</b>' : pb0 + '개월 (이번 ' + S.month + ')') + '</span></div>' : '') + (win && st.vote ? '<div class="row"><span>' + esc(MAYOR) + ' 선거 득표율</span><span>' + (st.vote * 100).toFixed(1) + '%' + (S.elect && S.elect.n > 1 ? ' (' + S.elect.n + '번째 도전)' : '') + '</span></div>' : '') + '</div><textarea id="shareText" readonly>' + esc(txt) + '</textarea><div class="acts">' + (S.hist && S.hist.d.length ? '<button class="btn red" id="tlBtn" type="button">땅 넓힌 기록 다시 보기 ▶</button>' : '') + '<button class="btn" id="copy" type="button">문구 복사</button>' + (win ? '<button class="btn" id="cont" type="button">남은 동까지 마저 먹기</button>' : '') + '<button class="btn" id="retry" type="button">같은 조건으로 다시</button><button class="btn red" id="again" type="button">새 동으로 시작</button></div>');
-    if (win) saveBest(S.start, S.month);
+    var img = resultImage(win, span, win ? n : st.biggest, nick, nem), pb0 = bestsD(S.diff || 0)[S.start];
+    showCard('<h2>' + (win ? MAYOR + ' 취임' : S.overWhy === 'stall' ? '재기에 실패했습니다' : '동네에서 쫓겨났습니다') + '</h2>' + (img ? '<img id="resultImg" src="' + img + '" alt="' + esc(txt) + '"><p class="why">이미지를 길게 누르거나 우클릭해서 저장하세요.</p>' : '<div class="seal' + (win ? '' : ' lose') + '">' + (win ? (KIND === 'metro' ? CNAME + '<br>시장' : esc(MAYOR).replace(' ', '<br>')) : '해임') + '</div>') + '<div class="rows num" style="text-align:left;margin-top:6px"><div class="row"><span>난이도</span><span>' + E.DIFF[S.diff || 0].n + '</span></div><div class="row"><span>마지막 평판</span><span>' + Math.round(E.repOf(S)) + ' (' + E.repTier(S) + ')</span></div>' + (st.loot || st.freed ? '<div class="row"><span>약탈 / 자치 위임</span><span>' + (st.loot || 0) + '곳 / ' + (st.freed || 0) + '곳</span></div>' : '') + '<div class="row"><span>' + R1S + ' / ' + R2S + '</span><span>' + (st.r1 !== undefined ? st.r1 + '개월' : '못 함') + ' / ' + (st.r2 !== undefined ? st.r2 + '개월' : '못 함') + '</span></div><div class="row"><span>공격으로 / 설득으로</span><span>' + Math.max(0, st.took - st.talked) + '개 / ' + st.talked + '개</span></div>' + (S.daily ? '<div class="row"><span>오늘의 도전</span><span>' + (win ? '<b class="good">' + S.month + '달 성공</b>' : '실패') + '</span></div>' : '') + (st.ops ? '<div class="row"><span>공작</span><span>' + st.ops + '번 · 성공 ' + (st.opsWon || 0) + '</span></div>' : '') + (st.quests ? '<div class="row"><span>이달 과제</span><span>' + st.quests + '번 · 최장 연속 ' + (st.qBest || 1) + '달</span></div>' : '') + (win ? '<div class="row"><span>' + esc(D[S.start].n) + ' ' + E.DIFF[S.diff || 0].n + ' 최단 기록</span><span>' + (pb0 === undefined || S.month < pb0 ? '<b class="good">새 기록 ' + S.month + '개월</b>' : pb0 + '개월 (이번 ' + S.month + ')') + '</span></div>' : '') + (win && st.vote ? '<div class="row"><span>' + esc(MAYOR) + ' 선거 득표율</span><span>' + (st.vote * 100).toFixed(1) + '%' + (S.elect && S.elect.n > 1 ? ' (' + S.elect.n + '번째 도전)' : '') + '</span></div>' : '') + '</div><textarea id="shareText" readonly>' + esc(txt) + '</textarea><div class="acts">' + (S.hist && S.hist.d.length ? '<button class="btn red" id="tlBtn" type="button">땅 넓힌 기록 다시 보기 ▶</button>' : '') + '<button class="btn" id="copy" type="button">문구 복사</button>' + (win ? '<button class="btn" id="cont" type="button">남은 동까지 마저 먹기</button>' : '') + '<button class="btn" id="retry" type="button">같은 조건으로 다시</button><button class="btn red" id="again" type="button">새 동으로 시작</button></div>');
+    if (win) saveBest(S.start, S.month, S.diff || 0);
     if (S.daily) saveDaily(S.daily, S.month, win);
-    bind('retry', function () { var st0 = S.start, sd = S.seed0, dk = S.daily; $('over').hidden = true; beginGame(st0, sd !== undefined ? sd : Date.now() & 0x7fffffff); if (dk) { S.daily = dk; save(); } });
+    bind('retry', function () { var st0 = S.start, sd = S.seed0, dk = S.daily, df0 = S.diff || 0; $('over').hidden = true; beginGame(st0, sd !== undefined ? sd : Date.now() & 0x7fffffff, df0); if (dk) { S.daily = dk; save(); } });
     bind('copy', function () { copyText(txt, $('copy'), $('shareText')); });
     bind('tlBtn', function () { $('over').hidden = true; playTL(function () { showEnd(win); }); });
     bind('cont', function () { S.keepPlaying = true; hideCard(); sync(); });
@@ -5678,7 +5870,9 @@ if (typeof module !== 'undefined') module.exports = Engine;
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && S && sheetMode !== 'none') closeSheet();
   });
-  window.addEventListener('resize', function () { resize(); if (!S) fitAll(false); else requestAnimationFrame(sync); });
+  function hudVar() { var h = $('hud'); document.documentElement.style.setProperty('--hudH', h.hidden ? '0px' : Math.ceil(h.getBoundingClientRect().bottom) + 'px'); }
+  if (window.ResizeObserver) new ResizeObserver(hudVar).observe($('hud'));
+  window.addEventListener('resize', function () { hudVar(); resize(); if (!S) fitAll(false); else requestAnimationFrame(sync); });
   if (window.ResizeObserver) new ResizeObserver(function () { dirty(); }).observe(document.body);
 
   // ---- 부팅 ----
@@ -5695,7 +5889,7 @@ if (typeof module !== 'undefined') module.exports = Engine;
     if (res) { resumeGame(res); }
     else requestAnimationFrame(function () { fitAll(false); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { labelW = {}; dirty(); });
-    window.__game = { get S() { return S; }, E: E, D: D, cam: function () { return cam; }, select: select, sync: function () { sync(); }, tab: function (t) { realmTab = t; if (sheetMode === 'realm') renderSheet(); }, tags: function () { var k = Object.keys(rpTags); rpTags = {}; return k; }, rec: function () { return recommend(); } };
+    window.__game = { get S() { return S; }, E: E, D: D, cam: function () { return cam; }, select: select, sync: function () { sync(); }, tab: function (t) { realmTab = t; if (sheetMode === 'realm') renderSheet(); }, tags: function () { var k = Object.keys(rpTags); rpTags = {}; return k; }, rec: function () { return recommend(); }, openGu: function (g) { openGu(g); }, end: function (w) { showEnd(w); } };
   }
   var hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) { try { hot.snapshot(function () { return { save: S }; }); } catch (e) {} }

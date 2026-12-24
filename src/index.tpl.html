@@ -42,8 +42,10 @@ button{cursor:pointer;touch-action:manipulation}
 #cPop{letter-spacing:-.3px}
 
 /* 아래쪽 */
-#bottom{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;pointer-events:none}
-#bottom>*{pointer-events:auto}
+/* 정보창이 길어도 위쪽 예산 칸을 덮지 않게: 남는 높이만큼만 쓰고 안에서 스크롤 */
+#bottom{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;pointer-events:none;max-height:calc(100% - var(--hudH,0px))}
+#bottom>*{pointer-events:auto;flex:none}
+#bottom>#sheet{flex:0 1 auto;min-height:0}
 #sheet{background:var(--sheet);border-top:2px solid var(--ink);max-height:60dvh;overflow:auto;-webkit-overflow-scrolling:touch;
   padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
 #dock{display:flex;align-items:stretch;gap:8px;background:var(--paper);border-top:2px solid var(--ink);
@@ -61,7 +63,7 @@ button{cursor:pointer;touch-action:manipulation}
 #todo span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;overflow:hidden}#todo span b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#todo span small{font-size:12px;font-weight:400;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}#todo>i{font-style:normal;font-size:18px;line-height:1}#todo .tg{font-style:normal;font-size:11px;font-weight:600;color:#fff;background:#1B4C78;border-radius:3px;padding:1px 4px;vertical-align:1px}#todo .tg.bad{background:var(--stamp)}
 #todo[hidden]{display:none}
 /* 간단 보기 */
-#sheet.peek{max-height:none;overflow:visible;padding-bottom:10px}
+#sheet.peek{max-height:none;padding-bottom:10px}
 .quick{margin-top:6px}.quick .qstat{margin:4px 0 0;font-size:14px;color:var(--mute);line-height:1.4}.quick .qstat b{color:var(--ink)}.quick .qstat.warn{color:var(--stamp-dark)}
 .quick .qstat .good{color:var(--good)}
 .quick .qrow{display:grid;gap:8px;margin-top:10px}.quick .qrow.two{grid-template-columns:1.3fr 1fr}
@@ -71,6 +73,9 @@ button{cursor:pointer;touch-action:manipulation}
 .quick .qlbl{margin:10px 0 0;font-size:12px;color:var(--mute)}
 .qdevs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .qdev{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fff;border:1px solid var(--ink);border-radius:4px;padding:8px 8px;font:inherit;font-size:13px;color:inherit;min-height:56px;text-align:left}
+.qdevs.three{grid-template-columns:repeat(3,1fr);margin-top:4px}.qdev.on{box-shadow:inset 0 0 0 1px var(--ink);background:#F1F4EC}.qdev.arm{background:var(--stamp);color:#fff;border-color:var(--stamp);font-weight:700;justify-content:center}
+.spoil{border:1px solid var(--stamp);border-radius:4px;padding:6px 8px 8px;margin:8px 0;background:#FFFDF6}.spoil .qlbl{margin-top:0}.spoil .qdev em{line-height:1.3}.spoil .qdev .sd{color:var(--stamp-dark)}
+.qstat.cause{margin:4px 0;font-size:13px;color:var(--mute);line-height:1.45}.qstat.cause .good{color:var(--good)}.qstat.cause .warn{color:var(--stamp-dark)}
 .qdev:disabled{opacity:.45}.qdev em{font-style:normal;font-size:11px;letter-spacing:0;color:var(--mute)}.qdev b{font-size:14px}
 .qdev .dd{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:1px}
 #rpBlock{position:fixed;inset:0;z-index:30;background:transparent;cursor:pointer}
@@ -86,7 +91,7 @@ button{cursor:pointer;touch-action:manipulation}
 #legend .lo{display:none;align-items:center;gap:4px}#legend.occ .lo{display:inline-flex}#legend.occ .lr{display:none}
 #legend .sw{display:inline-block;width:12px;height:12px;border-radius:2px;background:#E2E6DA;border:1px solid var(--line)}#legend .sw.own{background:var(--stamp)}#legend .sw.pup{background:#EA998F}
 .pupTop{display:flex;gap:10px;align-items:center;margin:10px 0}.pupTop img{border-radius:50%;flex:none}
-.bar.low u{background:var(--stamp)}
+.bar.low u{background:var(--stamp)}.bar.rep:not(.low) u{background:var(--good)}
 .chips.wrap{flex-wrap:wrap}.chips.wrap .chip{flex:1 1 auto;padding:0 10px}.chip .dot{margin-right:4px}
 .spz{font-style:normal;font-size:12px;color:#fff;background:var(--stamp);border-radius:4px;padding:1px 6px;vertical-align:4px}
 details.rg summary{gap:8px}.rgN{flex:0 0 38%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rgN em{font-style:normal;font-size:11px;color:var(--stamp-dark);font-weight:500;margin-left:2px}
@@ -334,8 +339,8 @@ details.diplo .acts{margin-top:2px}
 #shareText{width:100%;height:84px;margin-top:10px;font-size:14px;border:1px solid var(--line);border-radius:4px;padding:8px;resize:none;background:#fff}
 
 @media (min-width:900px),(orientation:landscape) and (min-width:560px){
-  #bottom{left:auto;top:0;width:var(--col);border-left:2px solid var(--ink);background:var(--paper);justify-content:flex-end}
-  #sheet{flex:1;max-height:none;border-top:0;padding-top:16px}
+  #bottom{max-height:none;left:auto;top:0;width:var(--col);border-left:2px solid var(--ink);background:var(--paper);justify-content:flex-end}
+  #bottom>#sheet{flex:1}#sheet{max-height:none;border-top:0;padding-top:16px}
   #hud{right:var(--col)}
   #pick{position:absolute;right:0;top:0;bottom:0;width:var(--col);max-height:none;border-top:0;border-left:2px solid var(--ink);margin:0}
   #presets{grid-template-columns:1fr 1fr;overflow:visible}
