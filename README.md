@@ -31,7 +31,8 @@
 - 작업 기록: `WORKLOG.md`
 - 배경음악: `bgm/calm.mp3`, `bgm/tense.mp3` (메뉴에서 켰을 때만 불러옴, 원본은 `raw/bgm/src`)
 - 빌드: `python3 tools/build.py` → `dongjang.html`(단일 파일)과 `index.html`(GitHub Pages용, 미리보기 태그 포함)
-- 테스트: `node tools/test2.js` ~ `test29.js <스크린샷폴더>` (Playwright, 휴대폰 화면), `node tools/play2.js`
+- 테스트: `node tools/test2.js` ~ `test30.js <스크린샷폴더>` (Playwright, 휴대폰 화면), `node tools/play2.js`
+- 화면 점검(지도 면적·작은 버튼·대비): `node tools/ux_audit.js 출력폴더 390 664`
 - 자동 플레이 균형: `node tools/simmodes.js`, 난이도 승률 `node tools/sim_diff.js 10 auto 0123 keep daegu`, 지도별 난이도 눈금 맞추기 `node tools/calib_diff.js daegu 36`
 
 ## 자료와 표기

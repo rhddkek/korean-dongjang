@@ -16,7 +16,7 @@ const MODES = [['gyeonggi', '경기', '경기도지사'], ['gangwon', '강원', 
   await p.goto('http://localhost:8136', { waitUntil: 'load' }); await ready();
   for (const [id, nm, mayor] of MODES) {
     const t0 = Date.now();
-    await p.tap('#cities .city[data-c="' + id + '"]'); await p.waitForLoadState('load'); await ready(); await p.waitForTimeout(300);
+    await p.evaluate(() => { const c = document.getElementById('cities'); if (c && c.hidden) document.getElementById('cityTog').click(); }); await p.tap('#cities .city[data-c="' + id + '"]'); await p.waitForLoadState('load'); await ready(); await p.waitForTimeout(300);
     const br = await p.textContent('#brand'); ok(br.includes(mayor), nm + ' 시작 화면 (' + (Date.now() - t0) + 'ms): ' + br.trim().slice(5, 80));
     const pres = await p.$$eval('#presets button', x => x.map(b => b.textContent)); ok(pres.length >= 3, nm + ' 추천 시작: ' + pres.slice(0, 3).join(' / '));
     await p.screenshot({ path: OUT + '/n_' + id + '_start.png' });
@@ -43,12 +43,12 @@ const MODES = [['gyeonggi', '경기', '경기도지사'], ['gangwon', '강원', 
   }
   // 저장 분리: 경기 판을 남겨 두고 전국 갔다 오기
   if (!ONLY) {
-    await p.tap('#cities .city[data-c="gyeonggi"]'); await p.waitForLoadState('load'); await ready(); await p.tap('#begin'); await p.waitForTimeout(300);
+    await p.evaluate(() => { const c = document.getElementById('cities'); if (c && c.hidden) document.getElementById('cityTog').click(); }); await p.tap('#cities .city[data-c="gyeonggi"]'); await p.waitForLoadState('load'); await ready(); await p.tap('#begin'); await p.waitForTimeout(300);
     const s0 = await G(() => __game.S.start);
     await G(() => { try { localStorage.setItem('dongjang-city', 'korea'); } catch (e) {} history.replaceState(null, '', '#city=korea'); location.reload(); }).catch(() => {});
     await p.waitForLoadState('load'); await ready();
     const dot = await G(() => [...document.querySelectorAll('#cities .city')].find(x => x.dataset.c === 'gyeonggi').textContent); ok(/·/.test(dot), '전국 화면에서 경기 진행 표시');
-    await p.tap('#cities .city[data-c="gyeonggi"]'); await p.waitForLoadState('load'); await ready();
+    await p.evaluate(() => { const c = document.getElementById('cities'); if (c && c.hidden) document.getElementById('cityTog').click(); }); await p.tap('#cities .city[data-c="gyeonggi"]'); await p.waitForLoadState('load'); await ready();
     const rv = await p.$('#resume'); ok(!!rv, '경기 이어 하기'); if (rv) { await rv.tap(); await p.waitForTimeout(300); ok(await G(s => __game.S.start === s, s0), '경기 판 그대로'); }
   }
   console.log('errors', errs); await b.close(); srv.close();

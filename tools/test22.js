@@ -70,13 +70,13 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   ok(dc && went === dn, '동 이름 누르면 그 동으로 이동: ' + dn);
   await p.tap('.x'); await p.waitForTimeout(150);
   // 지도 렌즈 '점령'
-  await p.tap('#lens'); await p.waitForTimeout(300);
+  await p.tap('#lens'); await p.waitForTimeout(150); await p.tap('#lensList [data-l="1"]'); await p.waitForTimeout(300);
   const lz = await G(() => ({ t: document.getElementById('lens').textContent, occ: document.getElementById('legend').classList.contains('occ') }));
   ok(/점령/.test(lz.t) && lz.occ, '지도: 점령 렌즈 · 범례');
   await p.screenshot({ path: OUT + '/p5_lens.png' });
   // 반란: 충성 강제로 낮추고 상납 50%
   await G(() => { const S = __game.S, f = S.f[S.f.length - 1]; f.puppet.loyal = 16; f.puppet.rate = 0.5; });
-  await p.tap('#lens'); await p.tap('#lens'); await p.tap('#lens'); await p.tap('#lens'); await p.tap('#lens');
+  await p.tap('#lens'); await p.waitForTimeout(150); await p.tap('#lensList [data-l="0"]');
   await p.tap('#next'); await p.waitForTimeout(800); await dismiss();
   const rb = await G(() => { const S = __game.S, f = S.f[S.f.length - 1]; return { pup: !!f.puppet, log: S.log.filter(l => /반란/.test(l.t)).map(l => l.t)[0] }; });
   ok(!rb.pup && /반란/.test(rb.log || ''), '충성 15 아래 → 반란: ' + rb.log);

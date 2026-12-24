@@ -16,7 +16,7 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
     const tap = async s => dev === 'phone' ? p.tap(s) : p.click(s);
     const dismiss = async () => { for (let k = 0; k < 6; k++) { const c = await p.$('#over:not([hidden]) #cardOk, #over:not([hidden]) button.pcard'); if (!c) break; await c.click(); await p.waitForTimeout(200); } };
     await p.goto('http://localhost:8149', { waitUntil: 'load' }); await p.waitForTimeout(400);
-    await tap('#cities .city[data-c="daegyeong"]'); await p.waitForLoadState('load'); await p.waitForTimeout(700);
+    await p.evaluate(() => { const c = document.getElementById('cities'); if (c && c.hidden) document.getElementById('cityTog').click(); }); await tap('#cities .city[data-c="daegyeong"]'); await p.waitForLoadState('load'); await p.waitForTimeout(700);
     await p.fill('#q', '칠성동'); await p.waitForTimeout(120); await tap('#results button'); await p.waitForTimeout(150); await tap('#begin'); await p.waitForTimeout(500); await dismiss();
     const st0 = await G(() => { const g = __game, S = g.S; return { cap: g.D[S.f[0].cap].n, goal: document.getElementById('cPop').textContent }; });
     ok(/칠성/.test(st0.cap), dev + ' 칠성동 시작');

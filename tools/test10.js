@@ -14,7 +14,7 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   ok(/서울 427개 동/.test(await p.textContent('#brand')), '기본은 서울');
   ok((await p.$$('#cities .city')).length === 20, '도시 칩 20개');
   for (const [id, nm] of [['busan', '부산'], ['daegu', '대구'], ['incheon', '인천'], ['gwangju', '광주'], ['daejeon', '대전'], ['ulsan', '울산']]) {
-    await p.tap('#cities .city[data-c="' + id + '"]'); await p.waitForLoadState('load'); await p.waitForTimeout(600);
+    await p.evaluate(() => { const c = document.getElementById('cities'); if (c && c.hidden) document.getElementById('cityTog').click(); }); await p.tap('#cities .city[data-c="' + id + '"]'); await p.waitForLoadState('load'); await p.waitForTimeout(600);
     const br = await p.textContent('#brand'); ok(br.includes(nm + '시장'), nm + ' 시작 화면: ' + br.trim().slice(0, 70));
     await p.screenshot({ path: OUT + '/c_' + id + '_start.png' });
     const pres = await p.$$eval('#presets button', x => x.map(b => b.textContent)); ok(pres.length >= 3, nm + ' 추천 시작: ' + pres.join(' / '));
@@ -36,13 +36,13 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
     await newGame();
   }
   // 부산 판을 남겨 두고 서울에 갔다 오기
-  await p.tap('#cities .city[data-c="busan"]'); await p.waitForLoadState('load'); await p.waitForTimeout(500); await p.tap('#begin'); await p.waitForTimeout(400);
+  await p.evaluate(() => { const c = document.getElementById('cities'); if (c && c.hidden) document.getElementById('cityTog').click(); }); await p.tap('#cities .city[data-c="busan"]'); await p.waitForLoadState('load'); await p.waitForTimeout(500); await p.tap('#begin'); await p.waitForTimeout(400);
   const bstart = await G(() => __game.S.start);
   await G(() => { try { localStorage.setItem('dongjang-city', 'seoul'); } catch (e) {} history.replaceState(null, '', '#city=seoul'); location.reload(); }).catch(() => {});
   await p.waitForLoadState('load'); await p.waitForTimeout(600);
   const sc = await G(() => ({ brand: document.querySelector('#brand').textContent, dot: [...document.querySelectorAll('#cities .city')].find(x => x.dataset.c === 'busan').textContent }));
   ok(/서울/.test(sc.brand) && /·/.test(sc.dot), '서울 화면에서 부산 진행 표시: ' + sc.dot);
-  await p.tap('#cities .city[data-c="busan"]'); await p.waitForLoadState('load'); await p.waitForTimeout(500);
+  await p.evaluate(() => { const c = document.getElementById('cities'); if (c && c.hidden) document.getElementById('cityTog').click(); }); await p.tap('#cities .city[data-c="busan"]'); await p.waitForLoadState('load'); await p.waitForTimeout(500);
   const rv = await p.$('#resume'); ok(!!rv, '부산 이어 하기 버튼'); if (rv) { await rv.tap(); await p.waitForTimeout(400); ok(await G(s => __game.S.start === s, bstart), '부산 판 이어서'); }
   console.log('errors', errs); await b.close(); srv.close();
 })().catch(e => { console.error(e); process.exit(1); });

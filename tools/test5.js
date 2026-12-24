@@ -24,7 +24,7 @@ const ok=(c,m)=>console.log((c?'PASS ':'FAIL ')+m);
  // 저장/복원 시 안개 유지
  await p.reload({waitUntil:'load'});await p.waitForTimeout(300);await p.tap('#resume');await p.waitForTimeout(300);ok(await G(n=>__game.S.seenGu.filter(Boolean).length===n,n2),'저장 후 안개 상태 유지');
  // 데이터 지도에서는 안개 없음
- await p.tap('#toAll');await p.waitForTimeout(400);await p.tap('#lens');await p.waitForTimeout(300);await p.screenshot({path:OUT+'/83_lens.png'});await p.tap('#lens');await p.tap('#lens');await p.tap('#lens');await p.tap('#lens');
+ await p.tap('#toAll');await p.waitForTimeout(400);await p.tap('#lens');await p.waitForTimeout(150);await p.tap('#lensList [data-l="2"]');await p.waitForTimeout(300);await p.screenshot({path:OUT+'/83_lens.png'});await p.tap('#lens');await p.waitForTimeout(100);await p.tap('#lensList [data-l="0"]');
  // 데스크톱 전체 모습
  const p2=await b.newPage({viewport:{width:1280,height:800}});await p2.goto('http://localhost:8127',{waitUntil:'load'});await p2.waitForTimeout(300);await p2.click('#begin');await p2.waitForTimeout(400);await p2.click('#toAll');await p2.waitForTimeout(400);await p2.screenshot({path:OUT+'/84_desk.png'});
  console.log('errors',errs);await b.close();srv.close();

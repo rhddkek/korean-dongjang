@@ -949,7 +949,7 @@ var Engine = (function () {
       out.val = a1 - a0;
       out.text = nb.length ? '옆 우리 동 ' + nb.length + '곳 ' + (t === 0 ? '수입 +' + Math.round(out.val) + '억/월' : t === 2 ? '동원 +' + Math.round(out.val) + '명/월' : '방어 합계 +' + Math.round(out.val) + '명') : '지금은 옆에 우리 동이 없어 효과를 받을 곳이 없습니다';
     } else if (t === 3) {
-      var risk = [i].concat(nb).filter(function (j) { return s.min[j] < 40 && s.f[o].cap !== j; }).length;
+      var risk = [i].concat(nb).filter(function (j) { return o === 0 ? rebelRisk(s, j) > 0 : s.min[j] < 40 && s.f[o].cap !== j; }).length;
       out.val = risk;
       out.text = '이 동과 옆 우리 동 ' + (nb.length + 1) + '곳 독립 없음 · 지금 독립 위험 ' + risk + '곳 → 0곳';
     } else {
@@ -1197,6 +1197,26 @@ var Engine = (function () {
     list.forEach(function (i) { if (s.owner[i] === 0) have++; });
     return { have: have, total: list.length, half: have * 2 >= list.length, full: have === list.length, f: D.gu[g].f, need: Math.max(0, Math.ceil(list.length / 2) - have), left: list.length - have };
   }
+  // 다음 달 민심(자연 회복 포함)
+  function moodNext(s, i, m) {
+    var heal = 5 + lv(s, i, 3) * 2 + (TYPES[D.d[i].type].heal || 0) + (lv(s, i, 3) >= 5 ? 5 : 0), gi = null;
+    if (s.gov) {
+      gi = govDone(s, i);
+      if (gi && gi.k === 'agency' && lv(s, i, 1) < 4) heal -= 3;
+      if (gi && gi.k === 'plant') heal -= 2;
+      if (gi && gi.k === 'hospital') heal += 3;
+      else if (D.d[i].a.some(function (j) { var gj = govDone(s, j); return gj && gj.k === 'hospital' && s.owner[j] === s.owner[i] && s.owner[i] >= 0; })) heal += 3;
+    }
+    if (s.owner[i] === 0) heal += (hasCard(s, 'festival') ? 3 : 0) - (hasCard(s, 'youth') ? 1 : 0);
+    return Math.min(gi && gi.k === 'plant' && !gi.pact ? 70 : 100, m + heal);
+  }
+  // 민심 m인 우리 동이 그달 독립할 확률
+  function rebelAt(s, i, m, month) {
+    if (m >= 40 || s.f[0].cap === i || (s.stable && s.stable[D.d[i].g] > month) || lv(s, i, 3) >= 5 || nbLv(s, i, 3, 5)) return 0;
+    return m < 25 ? 0.12 : 0.06;
+  }
+  // 지금 상태로 다음 달을 넘기면 독립할 확률. 회복하고 나서도 40 아래인 동만 0보다 큼
+  function rebelRisk(s, i, add) { return s.owner[i] !== 0 ? 0 : rebelAt(s, i, moodNext(s, i, Math.max(5, Math.min(100, s.min[i] + (add || 0)))), s.month + 1); }
   function guTargets(s, g, indepOnly) {
     var pact = s.f[0].pact || {}, out = [];
     GUDONGS[g].forEach(function (i) {
@@ -1211,9 +1231,9 @@ var Engine = (function () {
   }
   function guLimit(s) { var b = C.GU_LIMIT[s.rank] || 0, k = D ? D.d.length / 427 : 1; return k > 1.2 ? Math.round(b * Math.min(2, Math.sqrt(k))) : b; }
   function opPreview(s, targets, lim, reserve) {
-    var t = targets.sort(function (a, b) { return a.need - b.need; }), c = Math.min(lim, t.length), sum = 0, can = 0, usable = s.f[0].troops * (1 - (reserve || 0)), names = [];
-    for (var k = 0; k < c; k++) { if (sum + t[k].need > usable) break; sum += t[k].need; can = k + 1; names.push(D.d[t[k].i].n); }
-    return { count: t.length, limit: lim, n: c, need: sum, can: can, names: names, left: s.f[0].troops - sum, lack: (t[0] ? t[0].need : 0), ap: can <= 1 ? 1 : C.GU_COST[s.rank] };
+    var t = targets.sort(function (a, b) { return a.need - b.need; }), c = Math.min(lim, t.length), sum = 0, can = 0, usable = s.f[0].troops * (1 - (reserve || 0)), names = [], ids = [];
+    for (var k = 0; k < c; k++) { if (sum + t[k].need > usable) break; sum += t[k].need; can = k + 1; names.push(D.d[t[k].i].n); ids.push(t[k].i); }
+    return { count: t.length, limit: lim, n: c, need: sum, can: can, names: names, ids: ids, left: s.f[0].troops - sum, lack: (t[0] ? t[0].need : 0), ap: can <= 1 ? 1 : C.GU_COST[s.rank] };
   }
   function guAttackPreview(s, g, reserve) { return opPreview(s, guTargets(s, g), guLimit(s), reserve); }
   function guAttack(s, g, reserve) { return opAttack(s, function () { return guTargets(s, g); }, guLimit(s), reserve, D.gu[g].n); }
@@ -2417,23 +2437,13 @@ var Engine = (function () {
       s.facAcc = { tax: 0, draft: 0, n: 0, it: {} };
     }
     me.troops = Math.max(0, me.troops + e.draft - e.decay);
-    for (var i = 0; i < s.owner.length; i++) {
-      var heal = 5 + lv(s, i, 3) * 2 + (TYPES[D.d[i].type].heal || 0) + (lv(s, i, 3) >= 5 ? 5 : 0);
-      if (s.gov) {
-        var gi = govDone(s, i);
-        if (gi && gi.k === 'agency' && lv(s, i, 1) < 4) heal -= 3;
-        if (gi && gi.k === 'plant') heal -= 2;
-        if (gi && gi.k === 'hospital') heal += 3;
-        else if (D.d[i].a.some(function (j) { var gj = govDone(s, j); return gj && gj.k === 'hospital' && s.owner[j] === s.owner[i] && s.owner[i] >= 0; })) heal += 3;
-      }
-      if (s.owner[i] === 0) heal += (hasCard(s, 'festival') ? 3 : 0) - (hasCard(s, 'youth') ? 1 : 0);
-      s.min[i] = Math.min(gi && gi.k === 'plant' && !gi.pact ? 70 : 100, s.min[i] + heal);
-    }
+    for (var i = 0; i < s.owner.length; i++) s.min[i] = moodNext(s, i, s.min[i]);
     if (LM.length) lmHeal(s);
     RP = { start: s.owner.slice(), ev: [] };
     // 반란: 민심이 바닥인 동은 독립할 수 있음
     dongsOf(s, 0).forEach(function (i) {
-      if (s.min[i] < 40 && s.f[0].cap !== i && !(s.stable && s.stable[D.d[i].g] > s.month) && lv(s, i, 3) < 5 && !nbLv(s, i, 3, 5) && rnd(s) < (s.min[i] < 25 ? 0.12 : 0.06)) {
+      var rr = rebelAt(s, i, s.min[i], s.month);
+      if (rr && rnd(s) < rr) {
         s.owner[i] = -1; s.min[i] = 60;
         rpPush(s, { k: 'rebel', t: i, o: 0, ch: [[i, -1]] });
         pushLog(s, '민심이 낮았던 ' + D.d[i].n + ' 주민들이 독립을 선언했습니다.', 'bad', i);
@@ -2527,7 +2537,7 @@ var Engine = (function () {
     PLEDGES: PLEDGES, devSide: devSide, moodOf: moodOf, voteOf: voteOf, voteGu: voteGu, campInfo: campInfo, campaign: campaign, choosePledges: choosePledges,
     zoneOf: zoneOf, zoneById: zoneById, zoneMax: zoneMax, zoneCheck: zoneCheck, zoneMake: zoneMake, zoneDissolve: zoneDissolve, zoneAttack: zoneAttack, zoneAttackPreview: zoneAttackPreview, zoneDevelop: zoneDevelop, zoneDevelopPreview: zoneDevelopPreview, zoneTargets: zoneTargets, nameOk: nameOk,
     C: C, setData: setData, setCity: setCity, city: function () { return CITY; }, replay: function () { return RP; }, CARDS: CARDS, hasCard: hasCard, chooseCard: chooseCard, offerCards: offerCards, voteShare: voteShare, inCoal: inCoal, SUR: SUR, GIV: GIV, headOf: headOf, stem: stem, create: create, afterChange: afterChange, preview: preview, needFor: needFor, attack: attack, develop: develop, devCost: devCost,
-    DIFF: DIFF, dif: dif, difOf: difOf, setHard: setHard, atH: atH, HARD: HARD, graceOf: graceOf, coalAt: coalAt, repOf: repOf, repTier: repTier, addRep: addRep, repDeal: repDeal, repTalk: repTalk, causeOf: causeOf, hitCost: hitCost, spoil: spoil, spoilInfo: spoilInfo, SPX: SPX,
+    DIFF: DIFF, dif: dif, difOf: difOf, setHard: setHard, atH: atH, HARD: HARD, graceOf: graceOf, coalAt: coalAt, repOf: repOf, repTier: repTier, addRep: addRep, repDeal: repDeal, repTalk: repTalk, causeOf: causeOf, hitCost: hitCost, rebelRisk: rebelRisk, spoil: spoil, spoilInfo: spoilInfo, SPX: SPX,
     OPS: OPS, opInfo: opInfo, doOp: doOp, opOdds: opOdds, foeOpDef: foeOpDef, downOn: downOn, splitPart: splitPart, surrender: surrender,
     recruit: recruit, persuade: persuade, persuadeCost: persuadeCost, pact: pact, pactCost: pactCost, pactCheck: pactCheck, breakPact: breakPact,
     merge: merge, mergeCost: mergeCost, mergeCheck: mergeCheck, endTurn: endTurn, economy: economy, defense: defense, route: route,

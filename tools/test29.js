@@ -75,7 +75,7 @@ const srv = http.createServer((q, r) => { r.setHeader('content-type', 'text/html
   await p.tap('.sendc .chip:nth-child(3), .qp .chip:nth-child(3)'); await p.waitForTimeout(100); await p.tap('#atk'); await p.waitForTimeout(900);
   if (await G(i => __game.S.owner[i] !== 0, ids.a)) { await G(i => { const S = __game.S; S.owner[i] = 0; S.fresh = { [i]: S.month }; __game.E.afterChange(S); __game.sync(); __game.select(i); }, ids.a); await p.waitForTimeout(300); }
   if (await p.$('#cardOk') && await G(() => !document.getElementById('over').hidden)) await p.tap('#cardOk'); await p.waitForTimeout(200);
-  ok(await p.$$eval('.spoil .qdev', x => x.length === 3), '점령 뒤 선택 3개'); await shot('5spoil'); ok(!(await wide()).length, '선택 줄 넘침 ' + await wide());
+  ok(await p.$$eval('.spoil .qdev[data-sp]', x => x.length === 3), '점령 뒤 선택 3개'); await shot('5spoil'); ok(!(await wide()).length, '선택 줄 넘침 ' + await wide());
   const m0 = await G(() => __game.S.f[0].money); await p.tap('.spoil [data-sp="loot"]'); await p.waitForTimeout(100);
   ok(await G(m => __game.S.f[0].money === m, m0), '한 번 누르면 아직 안 됨'); await shot('6arm'); await p.tap('.spoil [data-sp="loot"]'); await p.waitForTimeout(300);
   ok(await G(m => __game.S.f[0].money > m, m0), '두 번째에 약탈'); ok(!(await p.$('.spoil')), '고른 뒤 사라짐'); await shot('7looted');
